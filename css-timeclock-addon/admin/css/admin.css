@@ -254,3 +254,153 @@
 .css-tc-monitor__table {
 	margin: 8px 0 16px;
 }
+
+/* Reports */
+.css-tc-report-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 16px 0; }
+.css-tc-report-filters label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.css-tc-report-table { margin-top: 8px; }
+.css-tc-report-table--narrow { max-width: 900px; }
+.css-tc-report-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.css-tc-report-table .is-overtime { color: #b32d2e; font-weight: 600; }
+.css-tc-report-table .is-attention { color: #b32d2e; }
+.css-tc-report-table tfoot th { font-weight: 600; }
+@media print {
+	#adminmenumain, #wpadminbar, #wpfooter, .css-tc-report-filters, .nav-tab-wrapper { display: none !important; }
+	#wpcontent { margin-left: 0 !important; }
+}
+
+/* Locations & departments */
+.css-tc-org__table { max-width: 1000px; margin-bottom: 8px; }
+.css-tc-org__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.css-tc-org__row input[type=text] { min-width: 220px; }
+.css-tc-org__del { width: 90px; text-align: right; vertical-align: middle; }
+.css-tc-org__table .num { text-align: right; width: 90px; }
+
+/* PIN column with reveal */
+.css-tc-admin .css-tc-pin-field--reveal {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+.css-tc-admin .css-tc-pin-mask {
+	min-width: 5.5em;
+	display: inline-block;
+	font-size: 15px;
+	letter-spacing: 0.12em;
+	background: transparent;
+}
+.css-tc-admin .css-tc-pin-note,
+.css-tc-admin .css-tc-pin-last {
+	display: block;
+	margin-top: 4px;
+}
+.css-tc-admin .css-tc-pin-field--reveal .css-tc-pin-toggle {
+	position: static;
+	height: 30px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+}
+.css-tc-admin .css-tc-pin-reveal [hidden] {
+	display: none !important;
+}
+
+/* PIN entry: masked text field (not type=password, so password managers stay out) */
+.css-tc-admin .css-tc-pin-input.is-masked {
+	-webkit-text-security: disc;
+	text-security: disc;
+}
+.css-tc-admin .css-tc-pin-row-msg {
+	display: inline-block;
+	margin-left: 8px;
+	color: #00a32a;
+	font-weight: 600;
+}
+.css-tc-admin .css-tc-pin-row-msg.is-error {
+	color: #b32d2e;
+}
+.css-tc-admin .css-tc-pin-row-msg[hidden] {
+	display: none;
+}
+
+/* Reports: By employee */
+.css-tc-report-h2 { display: flex; align-items: center; gap: 12px; }
+.css-tc-by-employee { border-collapse: collapse; }
+.css-tc-by-employee__group { border-top: 2px solid #c3c4c7; }
+.css-tc-by-employee__name { vertical-align: top; font-weight: 600; background: #f6f7f7; min-width: 140px; }
+.css-tc-by-employee__total td { background: #f6f7f7; font-weight: 600; }
+@media print { .css-tc-report-h2 .button { display: none; } }
+
+/* Office hostname lookups */
+.css-tc-host-status { margin: 6px 0 0; }
+.css-tc-host-status li { margin: 2px 0; font-size: 12px; }
+.css-tc-host-status__ok::before { content: "✓ "; color: #008a20; }
+.css-tc-host-status__warn { color: #996800; }
+.css-tc-host-status__bad { color: #b32d2e; }
+.css-tc-admin .css-tc-refused-log { max-width: 720px; margin-top: 8px; }
+
+/* Holidays */
+.css-tc-holiday-list { margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; max-width: 760px; }
+.css-tc-holiday-list legend { font-weight: 600; margin-bottom: 4px; }
+.css-tc-holiday-preview { margin-top: 8px; }
+.css-tc-holiday-preview ul { margin: 6px 0 0 18px; list-style: disc; }
+
+/* Time off */
+.css-tc-leave-tag { display: inline-block; margin: 1px 2px 1px 0; padding: 1px 6px; border-radius: 10px; font-size: 12px; line-height: 1.6; background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+.css-tc-leave-tag--sick { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.css-tc-leave-tag.is-pending { background: transparent; border-style: dashed; }
+.css-tc-leave-table td { vertical-align: top; }
+.css-tc-leave-decide form { display: inline-flex; gap: 4px; margin: 0 6px 4px 0; flex-wrap: wrap; }
+.css-tc-leave-deny input[type=text] { width: 160px; }
+.css-tc-leave-add p { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.css-tc-out-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 1100px; background: #dcdcde; border: 1px solid #dcdcde; }
+.css-tc-out-cal__dow { background: #f6f7f7; padding: 4px 6px; font-weight: 600; font-size: 12px; }
+.css-tc-out-cal__day { background: #fff; min-height: 64px; padding: 4px 6px; font-size: 12px; }
+.css-tc-out-cal__day.is-past { background: #f6f7f7; color: #787c82; }
+.css-tc-out-cal__day.is-today { box-shadow: inset 0 0 0 2px #2271b1; }
+.css-tc-out-cal__num { display: block; color: #50575e; font-weight: 600; }
+.css-tc-out-cal__hol { display: block; color: #6d28d9; font-style: italic; }
+.css-tc-leave-log { margin: 8px 0 0; color: #50575e; }
+.css-tc-pto-pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 8px 0 12px; }
+.css-tc-pto-editor { max-width: 860px; margin: 0 0 28px; padding: 4px 16px 8px; background: #fff; border: 1px solid #c3c4c7; box-shadow: 0 1px 1px rgba(0,0,0,.04); }
+.css-tc-pto-editor h2 { margin-top: 12px; }
+.css-tc-pto-summary .css-tc-group-head { text-align: center; border-bottom: 1px solid #dcdcde; }
+.css-tc-leave-yearnav { display: flex; gap: 16px; align-items: center; }
+.css-tc-leave-bal { margin: 4px 0 12px; }
+tr.is-pending td { color: #787c82; font-style: italic; }
+@media (max-width: 782px) { .css-tc-out-cal { grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; } }
+.form-table .css-tc-holiday-list label.css-tc-holiday { display: flex !important; align-items: flex-start; gap: 6px; margin: 0 !important; }
+.css-tc-holiday input { margin-top: 3px; }
+.css-tc-holiday__when { display: block; color: #646970; font-size: 12px; }
+.css-tc-holiday-custom { margin: 4px 0 8px 18px; list-style: disc; color: #3c434a; }
+
+/* Employment status */
+.css-tc-status-badge { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #f0f0f1; color: #50575e; }
+.css-tc-status-badge--leave { background: #fef3c7; color: #92400e; }
+.css-tc-status-badge--inactive { background: #fee2e2; color: #991b1b; }
+.css-tc-pin-row.css-tc-status--inactive td { opacity: .7; }
+.css-tc-show-inactive { margin-left: 12px; }
+.css-tc-status-fields label { margin-left: 8px; }
+.css-tc-pto-summary .css-tc-status-badge { margin-left: 4px; }
+
+/* Dashboard: My Time Clock */
+.css-tc-reach__status { font-size: 16px; margin: 0 0 6px; }
+.css-tc-reach__status.is-in { color: #166534; font-weight: 600; }
+.css-tc-reach__status.is-out { color: #50575e; }
+.css-tc-reach__hours { font-size: 15px; margin: 0 0 4px; }
+.css-tc-reach__range { color: #646970; margin: 0 0 12px; }
+.css-tc-reach__action { margin: 12px 0 4px; }
+.css-tc-reach__button.button-hero { font-size: 16px; min-height: 46px; line-height: 44px; padding: 0 22px; }
+.css-tc-reach__payday { margin: 0 0 8px; font-weight: 600; }
+
+.css-tc-payday-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: #00a32a;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+	vertical-align: middle;
+}
+.css-tc-payday-table { max-width: 760px; margin-top: 8px; }

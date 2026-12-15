@@ -38,7 +38,7 @@ class Css_Tc_Shortcodes {
 	}
 
 	/**
-	 * Send AIO's logged-in clock page to an SMOTC kiosk.
+	 * Send AIO's logged-in clock page to an USOTC kiosk.
 	 *
 	 * AIO's widget stores wp_date() (site-local). After the site timezone leaves
 	 * UTC those strings are not UTC. The kiosk already writes UTC. The AJAX
@@ -52,7 +52,7 @@ class Css_Tc_Shortcodes {
 		}
 
 		$post = get_queried_object();
-		if ( ! $post instanceof WP_Post || ! self::is_aio_clock_page( $post ) ) {
+		if ( ! $post instanceof WP_Post || ! ( self::is_aio_clock_page( $post ) || self::is_name_kiosk_page( $post ) ) ) {
 			return;
 		}
 
@@ -70,6 +70,21 @@ class Css_Tc_Shortcodes {
 	}
 
 	/**
+	 * The retired name-list kiosk page (its shortcode alone, or the page
+	 * USOTC created for it).
+	 *
+	 * @param WP_Post $post Page being viewed.
+	 * @return bool
+	 */
+	public static function is_name_kiosk_page( $post ) {
+		$settings = css_tc_addon()->get_settings();
+		if ( ! empty( $settings['name_kiosk_page_id'] ) && (int) $settings['name_kiosk_page_id'] === (int) $post->ID ) {
+			return true;
+		}
+		return 'name-time-clock' === $post->post_name;
+	}
+
+	/**
 	 * @param WP_Post $post Page being viewed.
 	 * @return bool
 	 */
@@ -81,29 +96,14 @@ class Css_Tc_Shortcodes {
 	}
 
 	/**
-	 * Name kiosk when it is enabled, otherwise the PIN kiosk.
+	 * The main time clock page: the PIN kiosk.
 	 *
 	 * @return string
 	 */
 	public static function preferred_kiosk_url() {
 		$settings = css_tc_addon()->get_settings();
-		$name_on  = ! empty( $settings['name_kiosk_enabled'] );
-		$pin_on   = ! empty( $settings['pin_kiosk_enabled'] );
-
-		if ( $name_on ) {
-			$url = self::page_url( isset( $settings['name_kiosk_page_id'] ) ? (int) $settings['name_kiosk_page_id'] : 0, 'name-time-clock' );
-			if ( $url ) {
-				return $url;
-			}
-		}
-		if ( $pin_on || ! $name_on ) {
-			$url = self::page_url( isset( $settings['pin_kiosk_page_id'] ) ? (int) $settings['pin_kiosk_page_id'] : 0, 'pin-time-clock' );
-			if ( $url ) {
-				return $url;
-			}
-		}
-
-		return home_url( '/name-time-clock/' );
+		$url      = self::page_url( isset( $settings['pin_kiosk_page_id'] ) ? (int) $settings['pin_kiosk_page_id'] : 0, 'pin-time-clock' );
+		return $url ? $url : home_url( '/pin-time-clock/' );
 	}
 
 	/**
@@ -187,6 +187,7 @@ class Css_Tc_Shortcodes {
 		}
 
 		$plugin->update_settings( $settings );
+		self::ensure_time_clock_redirect_page();
 
 		return array(
 			'pin_kiosk_page_id'      => (int) $settings['pin_kiosk_page_id'],
@@ -196,7 +197,33 @@ class Css_Tc_Shortcodes {
 	}
 
 	/**
-	 * Front-end pages that host an SMOTC shortcode.
+	 * Publish /time-clock/ so a fresh site redirects to the kiosk. An existing
+	 * page with that slug (including one AIO already created) is left as it is.
+	 *
+	 * @return int Page ID, or 0 when the page could not be created.
+	 */
+	public static function ensure_time_clock_redirect_page() {
+		$found = get_page_by_path( 'time-clock' );
+		if ( $found && 'trash' !== $found->post_status ) {
+			return (int) $found->ID;
+		}
+
+		$page_id = wp_insert_post(
+			array(
+				'post_title'   => __( 'Time Clock', 'css-timeclock-addon' ),
+				'post_name'    => 'time-clock',
+				'post_status'  => 'publish',
+				'post_type'    => 'page',
+				'post_content' => '<!-- USOTC redirects this page to the kiosk. -->',
+			),
+			true
+		);
+
+		return is_wp_error( $page_id ) ? 0 : (int) $page_id;
+	}
+
+	/**
+	 * Front-end pages that host an USOTC shortcode.
 	 *
 	 * @param WP_Post|null $post Page.
 	 * @return bool
@@ -279,7 +306,7 @@ class Css_Tc_Shortcodes {
 			'css-tc-wide-layout',
 			CSS_TC_ADDON_URL . 'public/css/wide-layout.css',
 			array(),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 	}
 
@@ -312,7 +339,8 @@ class Css_Tc_Shortcodes {
 	 * @return string
 	 */
 	public static function pin_kiosk( $atts ) {
-		unset( $atts );
+		$atts     = shortcode_atts( array( 'location' => '' ), $atts, 'css_tc_pin_kiosk' );
+		$location = self::location_attr( (string) $atts['location'] );
 		$settings = css_tc_addon()->get_settings();
 		self::enqueue_assets();
 
@@ -328,19 +356,45 @@ class Css_Tc_Shortcodes {
 	 * @return string
 	 */
 	public static function name_kiosk( $atts ) {
-		unset( $atts );
+		$atts     = shortcode_atts( array( 'location' => '' ), $atts, 'css_tc_name_kiosk' );
+		$location = self::location_attr( (string) $atts['location'] );
 		$settings = css_tc_addon()->get_settings();
 		self::enqueue_assets();
 
+		// The PIN kiosk now lets people tap their name on the board, so the
+		// separate name-list kiosk is retired. Old pages keep working.
 		ob_start();
-		$enabled = ! empty( $settings['name_kiosk_enabled'] );
-		$mode    = 'name';
-		include CSS_TC_ADDON_DIR . 'public/views/name-kiosk.php';
+		$enabled = ! empty( $settings['pin_kiosk_enabled'] );
+		$mode    = 'pin';
+		include CSS_TC_ADDON_DIR . 'public/views/pin-kiosk.php';
 		return (string) ob_get_clean();
 	}
 
 	/**
-	 * My Time Clock page: saved setting, else the page that contains the shortcode, else home.
+	 * Kiosk page location from the shortcode attribute: an ID or a name.
+	 *
+	 * @param string $value Attribute value.
+	 * @return int Location ID or 0.
+	 */
+	private static function location_attr( $value ) {
+		$value = trim( $value );
+		if ( '' === $value ) {
+			return 0;
+		}
+		$org = css_tc_addon()->organization;
+		if ( ctype_digit( $value ) && $org->location( (int) $value ) ) {
+			return (int) $value;
+		}
+		foreach ( $org->locations() as $row ) {
+			if ( 0 === strcasecmp( (string) $row['name'], $value ) ) {
+				return (int) $row['id'];
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * My Time Clock page: override, else the published shortcode page, else the saved page.
 	 *
 	 * @return string
 	 */
@@ -349,34 +403,7 @@ class Css_Tc_Shortcodes {
 		if ( null !== $cached ) {
 			return $cached;
 		}
-
-		$settings = css_tc_addon()->get_settings();
-		$page_id  = isset( $settings['employee_times_page_id'] ) ? (int) $settings['employee_times_page_id'] : 0;
-		if ( $page_id > 0 ) {
-			$link = get_permalink( $page_id );
-			if ( $link ) {
-				$cached = (string) $link;
-				return $cached;
-			}
-		}
-
-		global $wpdb;
-		$like = '%' . $wpdb->esc_like( '[css_tc_my_times' ) . '%';
-		$found = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT ID FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status = 'publish' AND post_content LIKE %s ORDER BY ID ASC LIMIT 1",
-				$like
-			)
-		);
-		if ( $found > 0 ) {
-			$link = get_permalink( $found );
-			if ( $link ) {
-				$cached = (string) $link;
-				return $cached;
-			}
-		}
-
-		$cached = home_url( '/' );
+		$cached = Css_Tc_Reach::url();
 		return $cached;
 	}
 
@@ -456,13 +483,21 @@ class Css_Tc_Shortcodes {
 	 * @return string
 	 */
 	public static function times_url( $period_start = '' ) {
-		$settings = css_tc_addon()->get_settings();
-		$page_id  = isset( $settings['employee_times_page_id'] ) ? (int) $settings['employee_times_page_id'] : 0;
-		$base     = ( $page_id && get_permalink( $page_id ) ) ? (string) get_permalink( $page_id ) : self::employee_times_url();
+		$base = self::employee_times_url();
 		if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $period_start ) ) {
 			$base = add_query_arg( 'period', $period_start, $base );
 		}
 		return $base;
+	}
+
+	/**
+	 * Employee time off page (request calendar and history).
+	 *
+	 * @param string $hash Optional section id.
+	 * @return string
+	 */
+	public static function timeoff_url( $hash = '' ) {
+		return add_query_arg( 'css_tc_view', 'timeoff', self::times_url() ) . ( '' !== $hash ? '#' . $hash : '' );
 	}
 
 	/**
@@ -499,6 +534,8 @@ class Css_Tc_Shortcodes {
 			$requested = sanitize_key( wp_unslash( $_GET['css_tc_view'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( 'correct' === $requested ) {
 				$view = 'correct';
+			} elseif ( 'timeoff' === $requested && css_tc_addon()->leave->any_enabled() ) {
+				$view = 'timeoff';
 			}
 		}
 
@@ -549,13 +586,13 @@ class Css_Tc_Shortcodes {
 			'css-tc-times',
 			CSS_TC_ADDON_URL . 'public/css/times.css',
 			array(),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 		wp_enqueue_style(
 			'css-tc-timecard',
 			CSS_TC_ADDON_URL . 'public/css/timecard.css',
 			array( 'css-tc-times' ),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 
 		if ( ! is_user_logged_in() || ! css_tc_addon()->employees->can_view_own_times( get_current_user_id() ) ) {
@@ -566,9 +603,61 @@ class Css_Tc_Shortcodes {
 			'css-tc-timecard',
 			CSS_TC_ADDON_URL . 'public/js/timecard.js',
 			array(),
-			CSS_TC_ADDON_VERSION,
+			CSS_TC_ADDON_ASSET_VERSION,
 			true
 		);
+
+		if ( css_tc_addon()->leave->any_enabled() ) {
+			wp_enqueue_script( 'css-tc-timeoff', CSS_TC_ADDON_URL . 'public/js/timeoff.js', array(), CSS_TC_ADDON_ASSET_VERSION, true );
+			wp_localize_script(
+				'css-tc-timeoff',
+				'cssTcTimeoff',
+				array(
+					'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+					'nonce'   => wp_create_nonce( Css_Tc_Corrections::EMPLOYEE_NONCE ),
+					'locale'  => str_replace( '_', '-', get_locale() ),
+					'strings' => array(
+						'total'       => __( 'Total', 'css-timeclock-addon' ),
+						'used'        => __( 'Used', 'css-timeclock-addon' ),
+						'pending'     => __( 'Pending', 'css-timeclock-addon' ),
+						'remaining'   => __( 'Remaining', 'css-timeclock-addon' ),
+						'days'        => __( 'days', 'css-timeclock-addon' ),
+						'leaveYear'   => __( 'Leave year', 'css-timeclock-addon' ),
+						'usableFrom'  => __( 'You can use time off from %s.', 'css-timeclock-addon' ),
+						'noHire'      => __( 'Your time off starts once a manager sets your hire date.', 'css-timeclock-addon' ),
+						'notYet'      => __( 'Not available yet', 'css-timeclock-addon' ),
+						'notice'      => __( 'PTO needs %d days\' notice', 'css-timeclock-addon' ),
+						'closed'      => __( 'Closed pay period', 'css-timeclock-addon' ),
+						'holiday'     => __( 'Holiday', 'css-timeclock-addon' ),
+						'pendingDay'  => __( 'requested', 'css-timeclock-addon' ),
+						'approvedDay' => __( 'approved', 'css-timeclock-addon' ),
+						'fullDay'     => __( 'Full day', 'css-timeclock-addon' ),
+						'perDay'      => __( 'per day', 'css-timeclock-addon' ),
+						'pick'        => __( 'Tap the days you want off.', 'css-timeclock-addon' ),
+						'picked'      => __( '%1$d day(s), %2$s in total', 'css-timeclock-addon' ),
+						'send'        => __( 'Send request', 'css-timeclock-addon' ),
+						'sending'     => __( 'Sending…', 'css-timeclock-addon' ),
+						'cancel'      => __( 'Cancel request', 'css-timeclock-addon' ),
+						'cancelSure'  => __( 'Tap again to cancel', 'css-timeclock-addon' ),
+						'none'        => __( 'No time off requests yet.', 'css-timeclock-addon' ),
+						'status'      => array(
+							'pending'   => __( 'Waiting for approval', 'css-timeclock-addon' ),
+							'approved'  => __( 'Approved', 'css-timeclock-addon' ),
+							'denied'    => __( 'Denied', 'css-timeclock-addon' ),
+							'cancelled' => __( 'Cancelled', 'css-timeclock-addon' ),
+						),
+						'addedByManager' => __( 'Added by a manager', 'css-timeclock-addon' ),
+						'reason'      => __( 'Reason:', 'css-timeclock-addon' ),
+						'network'     => __( 'Could not reach the time clock. Try again.', 'css-timeclock-addon' ),
+						'prev'        => __( 'Previous month', 'css-timeclock-addon' ),
+						'next'        => __( 'Next month', 'css-timeclock-addon' ),
+						'oneBank'     => __( 'Sick time comes out of your PTO.', 'css-timeclock-addon' ),
+						'onLeave'     => __( 'On leave — ask a manager', 'css-timeclock-addon' ),
+						'inactive'    => __( 'After your last day', 'css-timeclock-addon' ),
+					),
+				)
+			);
+		}
 	}
 
 	/**
@@ -586,14 +675,14 @@ class Css_Tc_Shortcodes {
 			'css-tc-kiosk',
 			CSS_TC_ADDON_URL . 'public/css/kiosk.css',
 			array(),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 
 		wp_enqueue_script(
 			'css-tc-kiosk',
 			CSS_TC_ADDON_URL . 'public/js/kiosk.js',
 			array(),
-			CSS_TC_ADDON_VERSION,
+			CSS_TC_ADDON_ASSET_VERSION,
 			true
 		);
 
@@ -612,6 +701,8 @@ class Css_Tc_Shortcodes {
 				'strings'        => array(
 					'enterPin'       => __( 'Enter your PIN', 'css-timeclock-addon' ),
 					'confirmPin'     => __( 'Confirm with your PIN', 'css-timeclock-addon' ),
+					'hiEnterPin'     => __( 'Hi %s — enter your PIN', 'css-timeclock-addon' ),
+					'tapName'        => __( 'Tap your name to clock in or out', 'css-timeclock-addon' ),
 					'clockIn'        => __( 'Clock in', 'css-timeclock-addon' ),
 					'clockOut'       => __( 'Clock out', 'css-timeclock-addon' ),
 					'workingSince'   => __( 'Clocked in since', 'css-timeclock-addon' ),
@@ -622,7 +713,7 @@ class Css_Tc_Shortcodes {
 					'badPin'         => __( 'That PIN was not recognized.', 'css-timeclock-addon' ),
 					'network'        => __( 'Could not reach the time clock. Try again.', 'css-timeclock-addon' ),
 					'disabled'       => __( 'This kiosk is turned off.', 'css-timeclock-addon' ),
-					'noEmployees'    => __( 'No employees have a PIN yet. A supervisor can set PINs under SMOTC.', 'css-timeclock-addon' ),
+					'noEmployees'    => __( 'No employees have a PIN yet. A supervisor can set PINs under USOTC.', 'css-timeclock-addon' ),
 					'search'         => __( 'Search names', 'css-timeclock-addon' ),
 					'cancel'         => __( 'Cancel', 'css-timeclock-addon' ),
 					'clear'          => __( 'Clear', 'css-timeclock-addon' ),
@@ -633,6 +724,13 @@ class Css_Tc_Shortcodes {
 					'everyoneIn'     => __( 'Everyone is clocked in.', 'css-timeclock-addon' ),
 					'updatedAt'      => __( 'Updated', 'css-timeclock-addon' ),
 					'boardError'     => __( 'Could not load who is working.', 'css-timeclock-addon' ),
+					'chooseWhere'    => __( 'Where are you working?', 'css-timeclock-addon' ),
+					'switchTo'       => __( 'Switch to…', 'css-timeclock-addon' ),
+					'switchAway'     => __( 'You are still clocked in at %1$s. Switch to %2$s?', 'css-timeclock-addon' ),
+					'workingAt'      => __( 'Working:', 'css-timeclock-addon' ),
+					'successSwitch'  => __( 'Switched.', 'css-timeclock-addon' ),
+					'notHere'        => __( 'You are not set up for this location. Pick where you are working.', 'css-timeclock-addon' ),
+					'home'           => __( 'Home', 'css-timeclock-addon' ),
 				),
 			)
 		);
