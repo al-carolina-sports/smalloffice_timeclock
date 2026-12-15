@@ -49,10 +49,13 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 		<?php if ( css_tc_addon()->leave->any_enabled() ) : ?>
 			<a href="<?php echo esc_url( Css_Tc_Reports::url( array( 'report' => 'leave' ) ) ); ?>" class="nav-tab <?php echo 'leave' === $filters['report'] ? 'nav-tab-active' : ''; ?>"><?php echo esc_html__( 'PTO & sick', 'css-timeclock-addon' ); ?></a>
 		<?php endif; ?>
+		<a href="<?php echo esc_url( $css_tc_tab_url( 'activity' ) ); ?>" class="nav-tab <?php echo 'activity' === $filters['report'] ? 'nav-tab-active' : ''; ?>"><?php echo esc_html__( 'Activity', 'css-timeclock-addon' ); ?></a>
 	</h2>
 
 	<?php if ( 'leave' === $filters['report'] ) : ?>
 		<?php include CSS_TC_ADDON_DIR . 'admin/views/report-leave.php'; ?>
+	<?php elseif ( 'activity' === $filters['report'] ) : ?>
+		<?php ( new Css_Tc_Activity_Report() )->render_tab(); ?>
 	<?php else : ?>
 	<form method="get" class="css-tc-report-filters">
 		<input type="hidden" name="page" value="<?php echo esc_attr( $page_slug ); ?>" />

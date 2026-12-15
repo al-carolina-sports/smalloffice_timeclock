@@ -882,7 +882,7 @@ class Css_Tc_Reports {
 	 */
 	public function filters( $source ) {
 		$report = isset( $source['report'] ) ? sanitize_key( wp_unslash( $source['report'] ) ) : 'summary';
-		if ( ! in_array( $report, array( 'summary', 'shifts', 'by_employee', 'leave' ), true ) ) {
+		if ( ! in_array( $report, array( 'summary', 'shifts', 'by_employee', 'leave', 'activity' ), true ) ) {
 			$report = 'summary';
 		}
 
@@ -934,7 +934,7 @@ class Css_Tc_Reports {
 		$page_slug   = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : self::PAGE_SLUG; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$summary     = null;
 		$shifts      = null;
-		if ( $filters['period'] ) {
+		if ( 'activity' !== $filters['report'] && $filters['period'] ) {
 			if ( 'shifts' === $filters['report'] ) {
 				$shifts = $this->shift_detail( $filters['period'], $filters['department'], $filters['employee'], $filters['org'] );
 			} else {

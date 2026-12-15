@@ -255,6 +255,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<?php endif; ?>
 					</td>
 				</tr>
+				<?php if ( current_user_can( 'manage_options' ) ) : $css_tc_ar_token = Css_Tc_Activity_Report::token(); ?>
+				<tr id="css-tc-activity-token">
+					<th scope="row"><?php echo esc_html__( 'Activity report token (nightly pulls)', 'css-timeclock-addon' ); ?></th>
+					<td>
+						<?php if ( isset( $_GET['css_tc_token_new'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+							<p><strong><?php echo esc_html__( 'A new token was created. The old token no longer works; update the nightly job.', 'css-timeclock-addon' ); ?></strong></p>
+						<?php endif; ?>
+						<p><input type="text" readonly class="large-text code" value="<?php echo esc_attr( $css_tc_ar_token ); ?>" onclick="this.select();" /></p>
+						<p class="description"><?php echo esc_html__( 'Lets an automated job download the activity report from outside the office. Send it as a header, never in the web address:', 'css-timeclock-addon' ); ?><br />
+							<code><?php echo esc_html( 'GET ' . rest_url( 'css-tc/v1/activity-report' ) . '?from=YYYY-MM-DD&to=YYYY-MM-DD&format=csv' ); ?></code><br />
+							<code>Authorization: Bearer &lt;token&gt;</code> <?php echo esc_html__( '(or header X-CSS-TC-Token). Without from/to it returns yesterday; period=current returns the current pay period so far. format=json is also available.', 'css-timeclock-addon' ); ?></p>
+						<p class="description"><?php echo esc_html__( '5 wrong tokens from one address within 10 minutes locks that address out for 15 minutes. Keep this token private: anyone with it can read all time clock activity.', 'css-timeclock-addon' ); ?></p>
+						<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('<?php echo esc_js( __( 'Create a new token? The current token will stop working.', 'css-timeclock-addon' ) ); ?>');">
+							<input type="hidden" name="action" value="<?php echo esc_attr( Css_Tc_Activity_Report::TOKEN_ACTION ); ?>" />
+							<?php wp_nonce_field( Css_Tc_Activity_Report::TOKEN_ACTION ); ?>
+							<button class="button"><?php echo esc_html__( 'Regenerate token', 'css-timeclock-addon' ); ?></button>
+						</form>
+						<p><a href="<?php echo esc_url( Css_Tc_Reports::url( array( 'report' => 'activity' ) ) ); ?>"><?php echo esc_html__( 'Open the Activity report', 'css-timeclock-addon' ); ?></a></p>
+					</td>
+				</tr>
+				<?php endif; ?>
 				<?php $css_tc_diag = css_tc_addon()->pins->ip_diagnostics(); ?>
 				<tr>
 					<th scope="row"><label for="trusted_proxies"><?php echo esc_html__( 'Trusted proxies', 'css-timeclock-addon' ); ?></label></th>

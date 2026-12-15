@@ -1484,6 +1484,7 @@ class Css_Tc_Corrections {
 	 * @return int|WP_Error Correction post ID.
 	 */
 	private function commit_manager_op( $employee_id, $reviewer_id, $date, $op, $note ) {
+		Css_Tc_Activity_Report::mark_internal();
 		Css_Tc_Plugin::unhook_endurance_page_cache();
 		$before  = $this->fresh_day_hours( $employee_id, $date, (int) $op['shift_id'] );
 		$post_id = wp_insert_post(
