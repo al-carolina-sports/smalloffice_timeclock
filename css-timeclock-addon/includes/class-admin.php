@@ -21,7 +21,10 @@ class Css_Tc_Admin {
 		$self = new self();
 		add_action( 'admin_menu', array( $self, 'add_menu' ), 25 );
 		add_action( 'admin_menu', array( $self, 'replace_monitoring_screen' ), 30 );
+		add_action( 'admin_menu', array( $self, 'organize_menu' ), 1001 );
+		add_filter( 'submenu_file', array( $self, 'highlight_tab_menu' ), 10, 2 );
 		add_action( 'admin_enqueue_scripts', array( $self, 'enqueue' ) );
+		add_action( 'admin_footer', array( $self, 'pin_clock_menu_target' ) );
 	}
 
 	/**
@@ -30,20 +33,22 @@ class Css_Tc_Admin {
 	public function add_menu() {
 		$page = 'css-tc-addon';
 
-		add_options_page(
-			Css_Tc_Branding::BRAND,
-			Css_Tc_Branding::BRAND,
-			'manage_options',
-			$page,
-			array( $this, 'render_page' )
-		);
+		if ( ! Css_Tc_Plugin::aio_is_active() ) {
+			add_options_page(
+				Css_Tc_Branding::FULL_NAME,
+				Css_Tc_Branding::BRAND,
+				'manage_options',
+				$page,
+				array( $this, 'render_page' )
+			);
+		}
 
 		if ( Css_Tc_Plugin::aio_is_active() ) {
 			add_submenu_page(
 				'aio-tc-lite',
+				Css_Tc_Branding::FULL_NAME,
 				Css_Tc_Branding::BRAND,
-				Css_Tc_Branding::BRAND,
-				'edit_posts',
+				Css_Tc_Plugin::admin_capability(),
 				$page,
 				array( $this, 'render_page' )
 			);
@@ -51,7 +56,7 @@ class Css_Tc_Admin {
 				'aio-tc-lite',
 				__( 'Timecards', 'css-timeclock-addon' ),
 				__( 'Timecards', 'css-timeclock-addon' ),
-				'edit_posts',
+				Css_Tc_Plugin::admin_capability(),
 				'css-tc-timecards',
 				array( $this, 'render_timecards' )
 			);
@@ -76,7 +81,7 @@ class Css_Tc_Admin {
 		}
 
 		$is_timecards  = ( false !== strpos( (string) $hook, 'css-tc-timecards' ) );
-		$is_monitoring = ( false !== strpos( (string) $hook, 'aio-monitoring-sub' ) );
+		$is_monitoring = ( false !== strpos( (string) $hook, 'aio-monitoring-sub' ) ) || ( false !== strpos( (string) $hook, Css_Tc_Leave_Ui::PAGE ) );
 		$is_ours       = $is_timecards || $is_monitoring || ( false !== strpos( (string) $hook, 'css-tc-addon' ) );
 		if ( ! $is_ours ) {
 			return;
@@ -87,7 +92,7 @@ class Css_Tc_Admin {
 				'css-tc-admin',
 				CSS_TC_ADDON_URL . 'admin/css/admin.css',
 				array(),
-				CSS_TC_ADDON_VERSION
+				CSS_TC_ADDON_ASSET_VERSION
 			);
 			return;
 		}
@@ -97,13 +102,13 @@ class Css_Tc_Admin {
 				'css-tc-timecard',
 				CSS_TC_ADDON_URL . 'public/css/timecard.css',
 				array(),
-				CSS_TC_ADDON_VERSION
+				CSS_TC_ADDON_ASSET_VERSION
 			);
 			wp_enqueue_script(
 				'css-tc-timecard',
 				CSS_TC_ADDON_URL . 'public/js/timecard.js',
 				array(),
-				CSS_TC_ADDON_VERSION,
+				CSS_TC_ADDON_ASSET_VERSION,
 				true
 			);
 			return;
@@ -113,14 +118,14 @@ class Css_Tc_Admin {
 			'css-tc-admin',
 			CSS_TC_ADDON_URL . 'admin/css/admin.css',
 			array(),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 
 		wp_enqueue_script(
 			'css-tc-admin',
 			CSS_TC_ADDON_URL . 'admin/js/admin.js',
 			array(),
-			CSS_TC_ADDON_VERSION,
+			CSS_TC_ADDON_ASSET_VERSION,
 			true
 		);
 
@@ -146,6 +151,58 @@ class Css_Tc_Admin {
 				),
 			)
 		);
+
+		$css_tc_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'payday' === $css_tc_tab && false !== strpos( (string) $hook, 'css-tc-addon' ) ) {
+			wp_enqueue_script(
+				'css-tc-payday-calc',
+				CSS_TC_ADDON_URL . 'admin/js/payday-calc.js',
+				array(),
+				CSS_TC_ADDON_ASSET_VERSION,
+				true
+			);
+			wp_enqueue_script(
+				'css-tc-payday',
+				CSS_TC_ADDON_URL . 'admin/js/payday.js',
+				array( 'css-tc-payday-calc', 'css-tc-admin' ),
+				CSS_TC_ADDON_ASSET_VERSION,
+				true
+			);
+			$css_tc_months    = array();
+			$css_tc_days      = array();
+			$css_tc_day_names = array();
+			for ( $css_tc_m = 1; $css_tc_m <= 12; $css_tc_m++ ) {
+				$css_tc_months[] = Css_Tc_Payday::month_short( $css_tc_m );
+			}
+			for ( $css_tc_d = 0; $css_tc_d < 7; $css_tc_d++ ) {
+				$css_tc_days[]      = Css_Tc_Payday::weekday_short( $css_tc_d );
+				$css_tc_day_names[] = Css_Tc_Payday::weekday_name( $css_tc_d );
+			}
+			wp_localize_script(
+				'css-tc-payday',
+				'cssTcPayday',
+				array(
+					'today'    => css_tc_addon()->time->site_today(),
+					'months'   => $css_tc_months,
+					'days'     => $css_tc_days,
+					'dayNames' => $css_tc_day_names,
+					'engine'   => array(
+						'length' => css_tc_addon()->pay_periods->length(),
+						'anchor' => css_tc_addon()->pay_periods->anchor(),
+					),
+					'strings'  => array(
+						'needAnchor' => __( 'Choose a pay period start date.', 'css-timeclock-addon' ),
+						'daysWord'   => __( 'days', 'css-timeclock-addon' ),
+						'auto'       => __( 'auto from frequency', 'css-timeclock-addon' ),
+						'engine'     => __( 'timecard pay period', 'css-timeclock-addon' ),
+						'through'    => __( 'through', 'css-timeclock-addon' ),
+						'payday'     => __( 'Payday', 'css-timeclock-addon' ),
+						'saved'      => __( 'Saved.', 'css-timeclock-addon' ),
+						'error'      => __( 'Something went wrong. Try again.', 'css-timeclock-addon' ),
+					),
+				)
+			);
+		}
 	}
 
 	/**
@@ -190,14 +247,14 @@ class Css_Tc_Admin {
 			'css-tc-aio-upsell',
 			CSS_TC_ADDON_URL . 'admin/css/aio-upsell.css',
 			array(),
-			CSS_TC_ADDON_VERSION
+			CSS_TC_ADDON_ASSET_VERSION
 		);
 
 		wp_enqueue_script(
 			'css-tc-aio-upsell',
 			CSS_TC_ADDON_URL . 'admin/js/aio-upsell.js',
 			array(),
-			CSS_TC_ADDON_VERSION,
+			CSS_TC_ADDON_ASSET_VERSION,
 			true
 		);
 	}
@@ -213,7 +270,7 @@ class Css_Tc_Admin {
 		$settings  = css_tc_addon()->get_settings();
 		$employees = css_tc_addon()->employees->list_for_admin();
 		$tab       = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! in_array( $tab, array( 'settings', 'pins', 'corrections' ), true ) ) {
+		if ( ! in_array( $tab, array( 'settings', 'payday', 'holidays', 'leave', 'pins', 'import', 'locations', 'corrections' ), true ) ) {
 			$tab = 'settings';
 		}
 
@@ -221,15 +278,13 @@ class Css_Tc_Admin {
 		$name_page  = ! empty( $settings['name_kiosk_page_id'] ) ? get_permalink( (int) $settings['name_kiosk_page_id'] ) : '';
 		$times_page = ! empty( $settings['employee_times_page_id'] ) ? get_permalink( (int) $settings['employee_times_page_id'] ) : '';
 		$queue      = css_tc_addon()->corrections->admin_queue();
-		$base_url = current_user_can( 'manage_options' )
-			? admin_url( 'options-general.php?page=css-tc-addon' )
-			: admin_url( 'admin.php?page=css-tc-addon' );
+		$base_url = self::settings_url();
 
 		include CSS_TC_ADDON_DIR . 'admin/views/settings-page.php';
 	}
 
 	/**
-	 * Swap AIO's Real Time Monitoring callback for the SMOTC screen.
+	 * Swap AIO's Real Time Monitoring callback for the USOTC screen.
 	 *
 	 * The menu slug stays aio-monitoring-sub so existing links keep working.
 	 * AIO's page lists every open shift and prints the stored UTC digits.
@@ -265,7 +320,7 @@ class Css_Tc_Admin {
 	}
 
 	/**
-	 * SMOTC → Timecards. Any employee, read-only outside the current period.
+	 * USOTC → Timecards. Any employee, read-only outside the current period.
 	 *
 	 * @return void
 	 */
@@ -317,12 +372,19 @@ class Css_Tc_Admin {
 		$form_error = '';
 		if ( isset( $_GET['css_tc_notice'] ) && 'edited' === sanitize_key( wp_unslash( $_GET['css_tc_notice'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$notice = __( 'Saved.', 'css-timeclock-addon' );
+		} elseif ( isset( $_GET['css_tc_notice'] ) && 'noted' === sanitize_key( wp_unslash( $_GET['css_tc_notice'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$notice = __( 'Day note saved.', 'css-timeclock-addon' );
 		}
 		$manager_draft = get_transient( 'css_tc_manager_draft_' . get_current_user_id() );
 		if ( ! is_array( $manager_draft ) ) {
 			$manager_draft = array();
 		}
 		delete_transient( 'css_tc_manager_draft_' . get_current_user_id() );
+		$day_note_draft = get_transient( 'css_tc_day_note_draft_' . get_current_user_id() );
+		if ( ! is_array( $day_note_draft ) ) {
+			$day_note_draft = array();
+		}
+		delete_transient( 'css_tc_day_note_draft_' . get_current_user_id() );
 		$stored_error = (string) get_transient( 'css_tc_manager_error_' . get_current_user_id() );
 		if ( '' !== $stored_error ) {
 			delete_transient( 'css_tc_manager_error_' . get_current_user_id() );
@@ -330,6 +392,200 @@ class Css_Tc_Admin {
 		}
 
 		include CSS_TC_ADDON_DIR . 'admin/views/timecard-page.php';
+	}
+
+	/**
+	 * USOTC settings page (optionally a tab).
+	 *
+	 * @param string $tab Tab slug or ''.
+	 * @return string
+	 */
+	public static function settings_url( $tab = '' ) {
+		$url = Css_Tc_Plugin::aio_is_active()
+			? admin_url( 'admin.php?page=css-tc-addon' )
+			: admin_url( 'options-general.php?page=css-tc-addon' );
+		return '' !== $tab ? $url . '&tab=' . rawurlencode( $tab ) : $url;
+	}
+
+	/**
+	 * One clear menu under the time clock:
+	 * Timecards, Reports, Who's working, Corrections, Employees & PINs,
+	 * Locations & departments, Settings, and (administrators) the base
+	 * AIO settings last. AIO's Employees and Shifts pages, and its
+	 * Departments page while USOTC departments are on, leave the menu; the
+	 * pages still open from a direct link.
+	 *
+	 * @return void
+	 */
+	public function organize_menu() {
+		global $submenu;
+		if ( ! Css_Tc_Plugin::aio_is_active() ) {
+			return;
+		}
+		$parent = 'aio-tc-lite';
+		if ( empty( $submenu[ $parent ] ) || ! is_array( $submenu[ $parent ] ) ) {
+			return;
+		}
+
+		$by_slug = array();
+		foreach ( $submenu[ $parent ] as $item ) {
+			if ( is_array( $item ) && isset( $item[2] ) ) {
+				$by_slug[ (string) $item[2] ] = $item;
+			}
+		}
+
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
+			remove_menu_page( $parent ); // AIO shows it to anyone with edit_posts.
+			return;
+		}
+		$cap     = Css_Tc_Plugin::admin_capability();
+		$pending = css_tc_addon()->corrections->pending_count();
+		$badge   = $pending > 0
+			? ' <span class="awaiting-mod count-' . (int) $pending . '"><span class="pending-count">' . (int) $pending . '</span></span>'
+			: '';
+		$tab_url = static function ( $tab ) {
+			return 'admin.php?page=css-tc-addon&tab=' . $tab;
+		};
+
+		$ordered = array();
+		$ordered[] = array( __( 'Timecards', 'css-timeclock-addon' ), $cap, 'css-tc-timecards', __( 'Timecards', 'css-timeclock-addon' ) );
+		$reports_slug = Css_Tc_Reports::visible_reports_slug( array_keys( $by_slug ) );
+		if ( '' !== $reports_slug && isset( $by_slug[ $reports_slug ] ) ) {
+			$item      = $by_slug[ $reports_slug ];
+			$item[0]   = __( 'Reports', 'css-timeclock-addon' );
+			$item[1]   = Css_Tc_Reports::menu_capability(
+				current_user_can( Css_Tc_Plugin::MANAGE_CAP ),
+				current_user_can( 'manage_options' )
+			);
+			$ordered[] = $item;
+		}
+		if ( isset( $by_slug['aio-monitoring-sub'] ) ) {
+			$item      = $by_slug['aio-monitoring-sub'];
+			$item[0]   = __( 'Who\'s working', 'css-timeclock-addon' );
+			$item[1]   = $cap;
+			$ordered[] = $item;
+		}
+		// A plain link to the PIN time clock page (the slug is the address).
+		$ordered[] = array( __( 'PIN time clock', 'css-timeclock-addon' ) . ' &#8599;', $cap, Css_Tc_Shortcodes::preferred_kiosk_url(), __( 'PIN time clock', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'Corrections', 'css-timeclock-addon' ) . $badge, $cap, $tab_url( 'corrections' ), __( 'Corrections', 'css-timeclock-addon' ) );
+		if ( css_tc_addon()->leave->any_enabled() ) {
+			$leave_pending = css_tc_addon()->leave->pending_count();
+			$leave_badge   = $leave_pending > 0
+				? ' <span class="awaiting-mod count-' . (int) $leave_pending . '"><span class="pending-count">' . (int) $leave_pending . '</span></span>'
+				: '';
+			$ordered[] = array( __( 'Time off', 'css-timeclock-addon' ) . $leave_badge, $cap, Css_Tc_Leave_Ui::PAGE, __( 'Time off', 'css-timeclock-addon' ) );
+		}
+		$ordered[] = array( __( 'Employee', 'css-timeclock-addon' ), $cap, $tab_url( 'pins' ), __( 'Employee', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'Locations & departments', 'css-timeclock-addon' ), $cap, $tab_url( 'locations' ), __( 'Locations & departments', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'TC-Config', 'css-timeclock-addon' ), $cap, 'css-tc-addon', __( 'TC-Config', 'css-timeclock-addon' ) );
+
+		$hide = array( 'aio-tc-lite', 'aio-reports-sub', Css_Tc_Reports::PAGE_SLUG, 'aio-monitoring-sub', 'css-tc-timecards', 'css-tc-addon', 'aio-employees-sub', 'aio-shifts-sub', Css_Tc_Leave_Ui::PAGE );
+		if ( css_tc_addon()->organization->enabled() ) {
+			$hide[] = 'aio-department-sub';
+		}
+		foreach ( $by_slug as $slug => $item ) {
+			if ( ! in_array( $slug, $hide, true ) ) {
+				$ordered[] = $item; // Anything else AIO adds keeps a place, above base settings.
+			}
+		}
+		if ( isset( $by_slug['aio-tc-lite'] ) && current_user_can( 'manage_options' ) ) {
+			$item      = $by_slug['aio-tc-lite'];
+			$item[0]   = __( 'Base clock settings', 'css-timeclock-addon' );
+			$ordered[] = $item;
+		}
+
+		$submenu[ $parent ] = array_values( $ordered ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		// AIO's "Department" screen under Users duplicates USOTC's departments.
+		if ( css_tc_addon()->organization->enabled() ) {
+			remove_submenu_page( 'users.php', 'edit-tags.php?taxonomy=department' );
+		}
+	}
+
+	/**
+	 * Open the "PIN time clock" menu link in a new tab so the admin stays put.
+	 *
+	 * @return void
+	 */
+	public function pin_clock_menu_target() {
+		if ( ! Css_Tc_Plugin::aio_is_active() || ! Css_Tc_Plugin::user_can_manage() ) {
+			return;
+		}
+		?>
+		<script>
+		(function () {
+			var url = <?php echo wp_json_encode( Css_Tc_Shortcodes::preferred_kiosk_url() ); ?>;
+			var links = document.querySelectorAll('#adminmenu a');
+			for (var i = 0; i < links.length; i++) {
+				if (links[i].getAttribute('href') === url) {
+					links[i].setAttribute('target', '_blank');
+					links[i].setAttribute('rel', 'noopener');
+				}
+			}
+		})();
+		</script>
+		<?php
+	}
+
+	/**
+	 * Highlight the right menu item on the tabbed USOTC settings page.
+	 *
+	 * @param string|null $submenu_file Current submenu file.
+	 * @param string      $parent_file  Current parent.
+	 * @return string|null
+	 */
+	public function highlight_tab_menu( $submenu_file, $parent_file ) {
+		unset( $parent_file );
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 'css-tc-addon' === $page && in_array( $tab, array( 'corrections', 'pins', 'import', 'locations' ), true ) && Css_Tc_Plugin::aio_is_active() ) {
+			return 'admin.php?page=css-tc-addon&tab=' . ( 'import' === $tab ? 'pins' : $tab );
+		}
+		return $submenu_file;
+	}
+
+	/**
+	 * One line per hostname in a list: where it points and when it was checked.
+	 *
+	 * @param string $raw List text (allowlist or a location's office network).
+	 * @return void
+	 */
+	public static function render_host_status( $raw ) {
+		$pins  = css_tc_addon()->pins;
+		$hosts = $pins->parse_allowlist( (string) $raw )['hosts'];
+		if ( empty( $hosts ) ) {
+			return;
+		}
+		echo '<ul class="css-tc-host-status">';
+		foreach ( $hosts as $host ) {
+			$st  = $pins->host_status( $host );
+			$ago = $st['checked'] ? human_time_diff( (int) $st['checked'] ) : '';
+			if ( empty( $st['ips'] ) ) {
+				/* translators: %s: hostname */
+				$text  = sprintf( __( '%s could not be looked up yet, so it matches no one. Check the spelling, or that the name is active.', 'css-timeclock-addon' ), $host );
+				$class = 'css-tc-host-status__bad';
+			} elseif ( ! empty( $st['failed'] ) ) {
+				$text  = sprintf(
+					/* translators: 1: hostname, 2: addresses, 3: time ago */
+					__( '%1$s → %2$s (last lookup failed %3$s ago; still using the last address that worked).', 'css-timeclock-addon' ),
+					$host,
+					implode( ', ', $st['ips'] ),
+					$ago
+				);
+				$class = 'css-tc-host-status__warn';
+			} else {
+				$text  = sprintf(
+					/* translators: 1: hostname, 2: addresses, 3: time ago */
+					__( '%1$s → %2$s (checked %3$s ago).', 'css-timeclock-addon' ),
+					$host,
+					implode( ', ', $st['ips'] ),
+					$ago
+				);
+				$class = 'css-tc-host-status__ok';
+			}
+			echo '<li class="' . esc_attr( $class ) . '">' . esc_html( $text ) . '</li>';
+		}
+		echo '</ul>';
 	}
 
 	/**

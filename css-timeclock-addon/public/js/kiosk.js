@@ -155,7 +155,8 @@
     );
   }
 
-  function fillRosterList(list, people, inClass) {
+  // Each name is a button: tapping it opens the PIN pad for that person.
+  function fillRosterList(list, people, inClass, tappable) {
     if (!list) {
       return;
     }
@@ -163,15 +164,25 @@
     (people || []).forEach(function (person) {
       var li = document.createElement("li");
       li.className = "css-tc-board__person " + (inClass || "css-tc-board__person--out");
+      var holder = li;
+      if (tappable && person.id) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "css-tc-board__tap";
+        button.setAttribute("data-employee", String(person.id));
+        button.setAttribute("data-name", person.greeting || person.name || "");
+        li.appendChild(button);
+        holder = button;
+      }
       var name = document.createElement("span");
       name.className = "css-tc-board__name";
       name.textContent = person.name || "";
-      li.appendChild(name);
+      holder.appendChild(name);
       if (person.clock_in_time) {
         var time = document.createElement("span");
         time.className = "css-tc-board__time";
-        time.textContent = person.clock_in_time;
-        li.appendChild(time);
+        time.textContent = person.where ? person.where + " · " + person.clock_in_time : person.clock_in_time;
+        holder.appendChild(time);
       }
       list.appendChild(li);
     });
@@ -187,8 +198,10 @@
     var updated = $(root, '[data-role="board-updated"]');
     var error = $(root, '[data-role="board-error"]');
 
-    fillRosterList($(root, '[data-role="working-list"]'), working, "css-tc-board__person--in");
-    fillRosterList($(root, '[data-role="out-list"]'), out, "css-tc-board__person--out");
+    var tappable = root.getAttribute("data-enabled") === "1";
+    fillRosterList($(root, '[data-role="working-list"]'), working, "css-tc-board__person--in", tappable);
+    fillRosterList($(root, '[data-role="out-list"]'), out, "css-tc-board__person--out", tappable);
+    markSelected(root);
     text(workingCount, String(data.working_count != null ? data.working_count : working.length));
     text(outCount, String(data.out_count != null ? data.out_count : out.length));
     show(workingEmpty, working.length === 0);
@@ -197,6 +210,16 @@
     if (data.generated_at) {
       text(updated, (strings.updatedAt || "Updated") + " " + data.generated_at);
     }
+  }
+
+  // Keep the highlight on the chosen name after the board refreshes.
+  function markSelected(root) {
+    var chosen = root.getAttribute("data-selected") || "";
+    root.querySelectorAll(".css-tc-board__tap").forEach(function (button) {
+      var on = chosen !== "" && button.getAttribute("data-employee") === chosen;
+      button.classList.toggle("is-selected", on);
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+    });
   }
 
   function StatusBoard(root) {
@@ -267,6 +290,9 @@
     this.busy = false;
     this.resetTimer = null;
     this.selectedName = "";
+    this.location = parseInt(root.getAttribute("data-location") || "0", 10) || 0;
+    this.assign = null;
+    this.choiceMode = "";
 
     this.stage = $(root, '[data-role="stage"]');
     this.screens = {
@@ -292,10 +318,14 @@
       if (!button || !self.root.contains(button) || self.busy) {
         return;
       }
+      if (button.closest("[data-css-tc-staff-nav]")) {
+        return;
+      }
 
       var digit = button.getAttribute("data-digit");
       var action = button.getAttribute("data-action");
       var employee = button.getAttribute("data-employee");
+      var department = button.getAttribute("data-department");
 
       if (digit) {
         self.addDigit(digit);
@@ -309,6 +339,10 @@
         self.reset();
       } else if (action === "clock_in" || action === "clock_out") {
         self.punch(action);
+      } else if (action === "show-switch") {
+        self.showChoices("switch");
+      } else if (department) {
+        self.punch(self.choiceMode === "switch" ? "switch" : "clock_in", parseInt(department, 10));
       } else if (employee) {
         self.chooseEmployee(parseInt(employee, 10), button.getAttribute("data-name") || "");
       }
@@ -476,7 +510,7 @@
       return;
     }
     this.busy = true;
-    var payload = { pin: this.pin, kiosk: this.mode };
+    var payload = { pin: this.pin, kiosk: this.mode, location: this.location };
     if (this.userId) {
       payload.user_id = this.userId;
     }
@@ -512,15 +546,103 @@
 
     var inBtn = $(this.root, '[data-action="clock_in"]');
     var outBtn = $(this.root, '[data-action="clock_out"]');
+    var switchBtn = $(this.root, '[data-action="show-switch"]');
     if (inBtn) {
       inBtn.disabled = !!data.is_clocked_in;
+      show(inBtn, true);
     }
     if (outBtn) {
       outBtn.disabled = !data.is_clocked_in;
+      show(outBtn, true);
+    }
+    show(switchBtn, false);
+    show($(this.root, '[data-role="choices"]'), false);
+    this.choiceMode = "";
+
+    var assign = data.assign || {};
+    this.assign = assign.enabled ? assign : null;
+    if (!this.assign) {
+      return;
+    }
+
+    if (data.is_clocked_in) {
+      if (assign.current) {
+        text(
+          $(this.root, '[data-role="status"]'),
+          (strings.workingAt || "Working:") + " " + assign.current + " · " + (strings.workingSince || "since") + " " + (data.clock_in_time || "")
+        );
+      }
+      if (assign["switch"] && assign["switch"].length) {
+        show(switchBtn, true);
+      }
+      if (assign.away && assign["switch"] && assign["switch"].length) {
+        this.showChoices("switch");
+      }
+      return;
+    }
+
+    if (assign.needs_choice) {
+      show(inBtn, false);
+      show(outBtn, false);
+      this.showChoices("in");
+    } else if (assign.choices && assign.choices.length === 1) {
+      var only = assign.choices[0];
+      text($(this.root, '[data-role="status"]'), only.company + " · " + only.department + " · " + only.location);
     }
   };
 
-  Kiosk.prototype.punch = function (clockAction) {
+  Kiosk.prototype.showChoices = function (mode) {
+    var assign = this.assign || {};
+    var list = mode === "switch" ? assign["switch"] || [] : assign.choices || [];
+    var box = $(this.root, '[data-role="choices"]');
+    var holder = $(this.root, '[data-role="choice-list"]');
+    if (!box || !holder) {
+      return;
+    }
+    this.choiceMode = mode;
+    var title = mode === "switch" ? strings.switchTo || "Switch to…" : strings.chooseWhere || "Where are you working?";
+    if (mode === "switch" && assign.away && assign.location && assign.location.name) {
+      title = (strings.switchAway || "You are still clocked in at %1$s. Switch to %2$s?")
+        .replace("%1$s", assign.current || "")
+        .replace("%2$s", assign.location.name);
+    } else if (!assign.at_location && assign.location && assign.location.id) {
+      title = strings.notHere || title;
+    }
+    text($(this.root, '[data-role="choices-title"]'), title);
+
+    holder.innerHTML = "";
+    var lastLocation = null;
+    var grouped = !assign.at_location;
+    list.forEach(function (choice) {
+      if (grouped && choice.location !== lastLocation) {
+        var head = document.createElement("p");
+        head.className = "css-tc-choice__group";
+        head.textContent = choice.location;
+        holder.appendChild(head);
+        lastLocation = choice.location;
+      }
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "css-tc-choice";
+      button.setAttribute("data-department", String(choice.department_id));
+      var company = document.createElement("strong");
+      company.textContent = choice.company;
+      button.appendChild(company);
+      var where = document.createElement("span");
+      where.textContent = choice.department + " · " + choice.location;
+      button.appendChild(where);
+      if (choice.is_home) {
+        var badge = document.createElement("em");
+        badge.textContent = strings.home || "Home";
+        button.appendChild(badge);
+      }
+      holder.appendChild(button);
+    });
+    show(box, true);
+    show($(this.root, '[data-action="show-switch"]'), false);
+  };
+
+  Kiosk.prototype.punch = function (clockAction, departmentId) {
     var self = this;
     if (this.busy) {
       return;
@@ -530,7 +652,11 @@
       pin: this.pin,
       kiosk: this.mode,
       clock_action: clockAction,
+      location: this.location,
     };
+    if (departmentId) {
+      payload.department_id = departmentId;
+    }
     if (this.userId) {
       payload.user_id = this.userId;
     }
@@ -556,14 +682,21 @@
     this.showScreen("success");
     var title =
       data.action === "clock_out" ? strings.successOut || "You are clocked out." : strings.successIn || "You are clocked in.";
+    if (data.action === "switch") {
+      title = strings.successSwitch || "Switched.";
+    }
     text($(this.root, '[data-role="success-title"]'), title);
     var detail = data.name || "";
+    if (data.assignment) {
+      detail += (detail ? " · " : "") + data.assignment;
+    }
     if (data.time_total) {
       detail += (detail ? " · " : "") + (strings.shiftTotal || "Shift time") + " " + data.time_total;
     } else if (data.clock_in_time) {
       detail += (detail ? " · " : "") + (strings.workingSince || "Clocked in since") + " " + data.clock_in_time;
     }
     text($(this.root, '[data-role="success-detail"]'), detail);
+    show($(this.root, '[data-role="success-quote"]'), data.action === "clock_in");
     this.scheduleReset();
   };
 
@@ -581,7 +714,17 @@
     this.userId = 0;
     this.busy = false;
     this.selectedName = "";
+    this.root.removeAttribute("data-selected");
+    markSelected(this.root);
+    if (this.mode !== "name") {
+      text($(this.root, '[data-role="pin-prompt"]'), strings.enterPin || "Enter your PIN");
+      show($(this.root, '[data-role="pin-hint"]'), true);
+      show($(this.root, '[data-role="pin-cancel"]'), false);
+    }
+    this.assign = null;
+    this.choiceMode = "";
     this.updateDots();
+    show($(this.root, '[data-role="choices"]'), false);
     show($(this.root, '[data-role="error"]'), false);
     show($(this.root, '[data-role="action-error"]'), false);
     var search = $(this.root, '[data-role="search"]');
@@ -597,14 +740,33 @@
   };
 
   Kiosk.prototype.chooseEmployee = function (userId, name) {
+    // A new name always starts over, even from someone else's screen.
+    window.clearTimeout(this.resetTimer);
+    this.assign = null;
+    this.choiceMode = "";
+    show($(this.root, '[data-role="choices"]'), false);
+    show($(this.root, '[data-role="action-error"]'), false);
     this.userId = userId;
     this.selectedName = name;
     this.pin = "";
     this.updateDots();
+    this.root.setAttribute("data-selected", String(userId));
+    markSelected(this.root);
     text($(this.root, '[data-role="selected-name"]'), name);
-    text($(this.root, '[data-role="pin-prompt"]'), strings.confirmPin || "Confirm with your PIN");
+    if (this.mode === "name") {
+      text($(this.root, '[data-role="pin-prompt"]'), strings.confirmPin || "Confirm with your PIN");
+    } else {
+      text($(this.root, '[data-role="pin-prompt"]'), (strings.hiEnterPin || "Hi %s — enter your PIN").replace("%s", name));
+      show($(this.root, '[data-role="pin-hint"]'), false);
+      show($(this.root, '[data-role="pin-cancel"]'), true);
+    }
     show($(this.root, '[data-role="error"]'), false);
     this.showScreen("pin");
+    // On a narrow screen the pad sits above the list; bring it into view.
+    var pad = this.screens.pin;
+    if (pad && pad.getBoundingClientRect && pad.getBoundingClientRect().top < 0 && pad.scrollIntoView) {
+      pad.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   Kiosk.prototype.loadEmployees = function () {

@@ -4,12 +4,23 @@ Private WordPress timeclock work for Carolina Sports and Spine / BioFunctional /
 
 ## Layout
 
-- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who’s-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.4.9.
+- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who's-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.12.4, the code running on live carolinasportsandspine.com (office-IP gate on since 9:56 PM ET, Dec 14, 2026).
+- `mu-plugins/` — must-use plugins running on live (time clock no-cache/noindex headers, old kiosk URL redirect).
 - `docs/CSS-Timeclock-Whitepaper.md` — developer whitepaper
-- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.4.9 day pencils and manager edits)
+- `docs/PRODUCTION-INSTALL.md` — install on a new empty site
+- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.12.4). Rebuild with `css-timeclock-addon/bin/make-zip.sh`.
 
-## Install (sandbox only)
+## 1.12.4 changes (live since 9:56 PM ET, Dec 14, 2026)
 
-Upload `dist/css-timeclock-addon.zip` via **Plugins → Add New → Upload** on `carolinaspodev` only. Keep AIO Time Clock Lite active.
+- Office IP gate: when the Office IP allowlist checkbox (ip_allowlist_enabled) is on, the whole /timeclock/ page and every kiosk AJAX action, including css_tc_roster, only work from the office networks listed in ip_allowlist (IPs, CIDR ranges, or dynamic-DNS hostnames). Off-site visitors see only "The time clock is available only on office networks."; PIN submits and punches get the generic "Unable to clock in. Please see your manager."; the board returns no data. Logged-in administrators (manage_options) bypass the gate. Hostnames are re-checked every 5 minutes, and the last good addresses (css_tc_dns_last_good) are used if a lookup fails.
+- PIN lockout: 5 failed PINs per IP within 10 minutes locks that IP for 15 minutes (defaults).
+- TC-Config shows "Office IP gate status" and "Blocked and failed kiosk attempts" (css_tc_kiosk_attempts).
+- Kill switch: wp option patch update css_tc_addon_settings ip_allowlist_enabled 0, then flush caches.
 
-Do not install on live marketing sites without explicit approval.
+The plugin's own README.md and readme.txt are kept exactly as on live, so the zip matches live byte for byte.
+
+## Install
+
+Upload `dist/css-timeclock-addon.zip` via **Plugins → Add New → Upload**. Keep AIO Time Clock Lite active.
+
+Changes to live sites need Alvin's explicit approval.

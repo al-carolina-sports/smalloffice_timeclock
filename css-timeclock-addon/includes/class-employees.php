@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class Css_Tc_Employees {
 
+	const META_BOARD_HIDDEN = 'css_tc_board_hidden';
+
 	/**
 	 * Roles AIO Lite uses for employees (including aliases).
 	 *
@@ -190,6 +192,34 @@ class Css_Tc_Employees {
 	}
 
 	/**
+	 * Whether this employee is omitted from the public Who's working now board.
+	 * Missing meta means visible (default ON for existing employees).
+	 *
+	 * @param int $user_id Employee user ID.
+	 * @return bool
+	 */
+	public function is_board_hidden( $user_id ) {
+		return '1' === (string) get_user_meta( (int) $user_id, self::META_BOARD_HIDDEN, true );
+	}
+
+	/**
+	 * Hide or show an employee on the public Who's working now board.
+	 * When visible, the meta key is deleted so the default stays visible.
+	 *
+	 * @param int  $user_id Employee user ID.
+	 * @param bool $hidden  True to hide from the board.
+	 * @return void
+	 */
+	public function set_board_hidden( $user_id, $hidden ) {
+		$user_id = (int) $user_id;
+		if ( $hidden ) {
+			update_user_meta( $user_id, self::META_BOARD_HIDDEN, '1' );
+		} else {
+			delete_user_meta( $user_id, self::META_BOARD_HIDDEN );
+		}
+	}
+
+	/**
 	 * Employees shown on the public kiosk status board.
 	 *
 	 * Same kiosk roles as the name list; PIN is not required so anyone AIO
@@ -198,7 +228,16 @@ class Css_Tc_Employees {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function list_for_board() {
-		return $this->list_for_kiosk( false );
+		// People on leave or inactive are left off. Anyone still clocked in is
+		// added back by the board itself so an open shift is never hidden.
+		return array_values(
+			array_filter(
+				$this->list_for_kiosk( false ),
+				static function ( $row ) {
+					return css_tc_addon()->status->can_punch( (int) $row['id'] );
+				}
+			)
+		);
 	}
 
 	/**
