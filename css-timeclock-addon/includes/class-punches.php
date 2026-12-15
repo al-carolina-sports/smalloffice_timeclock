@@ -1007,6 +1007,8 @@ class Css_Tc_Punches {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function apply_times( $shift_id, $user_id, $clock_in, $clock_out, $clear_out = false, $audit = array() ) {
+		// Audited correction/manager edit: keep it out of the outside-edit log (1.12.5).
+		Css_Tc_Activity_Report::mark_internal();
 		$shift_id = (int) $shift_id;
 		$user_id  = (int) $user_id;
 		$post     = get_post( $shift_id );
@@ -1115,6 +1117,8 @@ class Css_Tc_Punches {
 	 * @return array<string,mixed>|WP_Error
 	 */
 	public function create_corrected_shift( $user_id, $clock_in, $clock_out = '', $audit = array() ) {
+		// Audited correction/manager edit: keep it out of the outside-edit log (1.12.5).
+		Css_Tc_Activity_Report::mark_internal();
 		Css_Tc_Plugin::unhook_endurance_page_cache();
 		$user_id   = (int) $user_id;
 		$clock_in  = (string) $clock_in;

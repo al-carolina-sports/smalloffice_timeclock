@@ -4,11 +4,19 @@ Private WordPress timeclock work for Carolina Sports and Spine / BioFunctional /
 
 ## Layout
 
-- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who's-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.12.4, the code running on live carolinasportsandspine.com (office-IP gate on since 9:56 PM ET, Dec 14, 2026).
+- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who's-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.12.5 on this branch; 1.12.4 is the code running on live carolinasportsandspine.com (office-IP gate on since 9:56 PM ET, Dec 14, 2026).
 - `mu-plugins/` — must-use plugins running on live (time clock no-cache/noindex headers, old kiosk URL redirect).
 - `docs/CSS-Timeclock-Whitepaper.md` — developer whitepaper
 - `docs/PRODUCTION-INSTALL.md` — install on a new empty site
-- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.12.4). Rebuild with `css-timeclock-addon/bin/make-zip.sh`.
+- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.12.5 on this branch). Rebuild with `css-timeclock-addon/bin/make-zip.sh`.
+
+## 1.12.5 changes (branch cursor/activity-report-1-12-5, not deployed)
+
+- Activity report: a new **Activity** tab on USOTC -> Reports (admin.php?page=css-tc-reports&report=activity). Range defaults to yesterday (Eastern); Yesterday / Current pay period / Previous pay period buttons and a pay period dropdown. Shows punches (in/out, Eastern time, source IP, location), timecard edits (old -> new, who, when), time off, failed PINs, lockouts and office-gate refusals from the 1.12.4 attempts log, and per-employee daily and range totals in decimal hours (Regular, Holiday, PTO, Sick, Total paid). **Download CSV** (same permission as Reports, nonce-protected).
+- Reuses the Reports screen and its employee list, the Timecard shift query (shifts_for_period) and Timecard calculation (Css_Tc_Timecard::build), leave records, pay periods, and the Reports CSV cell guard.
+- Timecard edit audit: USOTC corrections and manager edits already record old/new times, who and when. New: changes to an existing clock in/out, or deletion of a shift, made outside USOTC (for example the AIO shift editor, wp-admin or WP-CLI) are logged from 1.12.5 on in option css_tc_shift_edit_log (latest 5000). Earlier outside edits cannot be recovered.
+- Nightly pulls: GET /wp-json/css-tc/v1/activity-report?from=YYYY-MM-DD&to=YYYY-MM-DD&format=csv (or period=current|previous, format=json; no dates = yesterday). Token in Authorization: Bearer <token> or X-CSS-TC-Token header, not in the URL. Token is shown and can be regenerated on TC-Config (administrators only), stored in option css_tc_activity_report_token. 5 wrong tokens per IP in 10 minutes locks that IP for 15 minutes (429). Responses send no-store cache headers. The office IP gate does not apply to REST.
+- Tests: php css-timeclock-addon/bin/check-activity-report.php.
 
 ## 1.12.4 changes (live since 9:56 PM ET, Dec 14, 2026)
 

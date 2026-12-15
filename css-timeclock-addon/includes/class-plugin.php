@@ -30,6 +30,7 @@ require_once CSS_TC_ADDON_DIR . 'includes/class-corrections.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-day-notes.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-timecard.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-reports.php';
+require_once CSS_TC_ADDON_DIR . 'includes/class-activity-report.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-ajax.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-admin.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-branding.php';
@@ -576,6 +577,7 @@ class Css_Tc_Plugin {
 		Css_Tc_Leave_Ui::register();
 		Css_Tc_Shortcodes::register();
 		Css_Tc_Ipgate::register();
+		Css_Tc_Activity_Report::register();
 		Css_Tc_Icons::register();
 		Css_Tc_Reach::register();
 	}
