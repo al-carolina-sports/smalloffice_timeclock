@@ -1,6 +1,6 @@
 <?php
 /**
- * TC-Config → Holidays.
+ * Settings → Holidays.
  *
  * @package CssTimeclockAddon
  *

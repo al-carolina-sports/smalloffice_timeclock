@@ -231,7 +231,7 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 		?>
 		<?php if ( ! empty( $css_tc_extra ) ) : ?>
 			<p class="description">
-				<?php echo esc_html__( 'Holiday is paid holiday hours (TC-Config → Holidays). Total is paid hours: worked plus holiday, PTO and sick. The week columns are hours worked.', 'css-timeclock-addon' ); ?>
+				<?php echo esc_html__( 'Holiday is paid holiday hours (Settings → Holidays). Total is paid hours: worked plus holiday, PTO and sick. The week columns are hours worked.', 'css-timeclock-addon' ); ?>
 				<?php if ( $css_tc_use_org ) : ?>
 					<?php echo esc_html__( 'Holiday hours are charged to each employee\'s home department and its company.', 'css-timeclock-addon' ); ?>
 				<?php endif; ?>

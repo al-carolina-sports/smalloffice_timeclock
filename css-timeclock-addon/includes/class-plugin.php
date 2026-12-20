@@ -640,7 +640,7 @@ class Css_Tc_Plugin {
 	 */
 	public function plugin_action_links( $links ) {
 		$url = Css_Tc_Admin::settings_url();
-		$links['settings'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'TC-Config', 'css-timeclock-addon' ) . '</a>';
+		$links['settings'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Settings', 'css-timeclock-addon' ) . '</a>';
 		return $links;
 	}
 

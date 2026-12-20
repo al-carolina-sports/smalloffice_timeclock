@@ -77,7 +77,7 @@ class Css_Tc_Holidays {
 	}
 
 	/**
-	 * TC-Config → Holidays form.
+	 * Settings → Holidays form.
 	 *
 	 * @return void
 	 */

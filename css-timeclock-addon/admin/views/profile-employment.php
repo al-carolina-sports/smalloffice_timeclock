@@ -135,7 +135,7 @@ $css_tc_slabs = Css_Tc_Status::labels();
 					<?php echo esc_html__( 'With no hire date, holiday pay applies to every holiday.', 'css-timeclock-addon' ); ?>
 				<?php endif; ?>
 				<?php if ( ! $holidays ) : ?>
-					<?php echo esc_html__( 'Holiday pay is turned off in TC-Config → Holidays.', 'css-timeclock-addon' ); ?>
+					<?php echo esc_html__( 'Holiday pay is turned off in Settings → Holidays.', 'css-timeclock-addon' ); ?>
 				<?php endif; ?>
 			</p>
 		</td>

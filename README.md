@@ -14,7 +14,7 @@ Private WordPress timeclock work for Carolina Sports and Spine / BioFunctional /
 
 - Standalone plugin. No longer depends on All in One Time Clock Lite.
 - Registers `shift`, `department`, and staff roles itself so existing production data stays intact.
-- USOTC admin menu has no leftover AIO Settings / Base clock settings item. Configuration lives in TC-Config and the existing USOTC subpages.
+- USOTC admin menu has one Settings item and no leftover AIO Settings, Base clock settings, or TC-Config label. The Settings page slug stays `css-tc-addon`.
 - Every USOTC admin page shows the full plugin name at the top. Sidebar label stays USOTC.
 
 ## Install

@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<nav class="nav-tab-wrapper">
 		<a href="<?php echo esc_url( $base_url . '&tab=settings' ); ?>" class="nav-tab <?php echo 'settings' === $tab ? 'nav-tab-active' : ''; ?>">
-			<?php echo esc_html__( 'TC-Config', 'css-timeclock-addon' ); ?>
+			<?php echo esc_html__( 'Settings', 'css-timeclock-addon' ); ?>
 		</a>
 		<a href="<?php echo esc_url( $base_url . '&tab=payday' ); ?>" class="nav-tab <?php echo 'payday' === $tab ? 'nav-tab-active' : ''; ?>">
 			<?php echo esc_html__( 'Pay & Payday', 'css-timeclock-addon' ); ?>
@@ -509,7 +509,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="css-tc-help">
 			<h2><?php echo esc_html__( 'How punches are stored', 'css-timeclock-addon' ); ?></h2>
 			<p>
-				<?php echo esc_html__( 'After a valid PIN the kiosk creates or closes a shift record (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. The /time-clock/ page redirects to the PIN kiosk. USOTC → Who\'s working lists fresh open shifts and older open shifts as missed clock-outs, in the site timezone. Company, location, and department setup lives on Locations & departments. Pay periods live on this TC-Config tab and Pay & Payday.', 'css-timeclock-addon' ); ?>
+				<?php echo esc_html__( 'After a valid PIN the kiosk creates or closes a shift record (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. The /time-clock/ page redirects to the PIN kiosk. USOTC → Who\'s working lists fresh open shifts and older open shifts as missed clock-outs, in the site timezone. Company, location, and department setup lives on Locations & departments. Pay periods live on this Settings tab and Pay & Payday.', 'css-timeclock-addon' ); ?>
 			</p>
 		</div>
 	<?php elseif ( 'pins' === $tab ) : ?>

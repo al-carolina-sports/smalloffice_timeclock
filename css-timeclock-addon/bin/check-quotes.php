@@ -124,7 +124,7 @@ css_tc_check( false !== strpos( $kiosk, 'data.action === "clock_in"' ) && false 
 $view = file_get_contents( dirname( __DIR__ ) . '/public/views/pin-kiosk.php' );
 css_tc_check( false !== strpos( $view, 'data-role="daily-quote"' ) && false !== strpos( $view, 'data-role="success-quote"' ), 'the PIN kiosk has a quote card and a confirmation spot' );
 $settings_view = file_get_contents( dirname( __DIR__ ) . '/admin/views/settings-page.php' );
-css_tc_check( false !== strpos( $settings_view, 'Daily quote' ) && false !== strpos( $settings_view, 'quote_custom' ) && false !== strpos( $settings_view, 'value="both"' ), 'TC-Config can turn the quote on and choose built-in, custom, or both' );
+css_tc_check( false !== strpos( $settings_view, 'Daily quote' ) && false !== strpos( $settings_view, 'quote_custom' ) && false !== strpos( $settings_view, 'value="both"' ), 'Settings can turn the quote on and choose built-in, custom, or both' );
 
 if ( $failed > 0 ) {
 	echo "{$failed} failed\n";

@@ -56,7 +56,7 @@ Activation does not create users.
 - `/time-clock/` opens the PIN kiosk.
 - `/my-time-clock/` asks a signed-out visitor to log in.
 - Locations lists Raleigh, Rocky Mount, and Wilson.
-- TC-Config shows the IP allowlist, overtime, holidays, and PTO unchecked.
+- Settings shows the IP allowlist, overtime, holidays, and PTO unchecked.
 - The USOTC menu has no AIO Settings or Base clock settings item.
 
 ## 5. Upgrade from 1.12.6 with AIO Lite still installed

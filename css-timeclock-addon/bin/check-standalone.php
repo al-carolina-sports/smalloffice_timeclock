@@ -87,6 +87,8 @@ $admin = file_get_contents( CSS_TC_ADDON_DIR . 'includes/class-admin.php' );
 css_tc_check( false !== strpos( $admin, 'add_menu_page' ), 'USOTC registers its own top-level menu' );
 css_tc_check( false !== strpos( $admin, 'render_brand_banner' ), 'admin pages render the full product banner' );
 css_tc_check( false === strpos( $admin, 'Base clock settings' ), 'no Base clock settings submenu' );
+css_tc_check( false === strpos( $admin, 'TC-Config' ), 'no TC-Config submenu or page title' );
+css_tc_check( false !== strpos( $admin, "__( 'Settings', 'css-timeclock-addon' )" ), 'config screen is labeled Settings' );
 css_tc_check( false === strpos( $admin, "add_options_page" ), 'admin screens are not parked under Settings' );
 
 $views = array(

@@ -107,6 +107,9 @@ css_tc_check( 'Hello' === $plugins['hello.php']['Name'] && 'Someone' === $plugin
 
 $admin = file_get_contents( dirname( __DIR__ ) . '/includes/class-admin.php' );
 css_tc_check( false === strpos( $admin, 'Base clock settings' ), 'USOTC menu has no Base clock settings item' );
+css_tc_check( false === strpos( $admin, 'TC-Config' ), 'USOTC menu has no TC-Config label' );
+css_tc_check( false !== strpos( $admin, "__( 'Settings', 'css-timeclock-addon' )" ), 'USOTC menu labels the config screen Settings' );
+css_tc_check( false !== strpos( $admin, "'css-tc-addon'" ), 'Settings keeps the css-tc-addon page slug' );
 css_tc_check( false === strpos( $admin, 'aio-tc-lite' ) || false !== strpos( $admin, "remove_menu_page( 'aio-tc-lite' )" ), 'leftover AIO top-level menu is removed when AIO is still active' );
 
 exit( $failed > 0 ? 1 : 0 );

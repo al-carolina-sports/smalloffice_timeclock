@@ -152,7 +152,7 @@ $src = file_get_contents( dirname( __DIR__ ) . '/includes/class-lunch.php' );
 css_tc_check( false !== strpos( $src, "if ( 'switch' === (string) \$source" ) && false !== strpos( $src, 'css_tc_after_clock_out' ), 'clock-out sends the alert and a department switch does not' );
 css_tc_check( false === stripos( $src, 'alvin@' ) && false === stripos( $src, 'francis@' ), 'recipient addresses are not hard-coded' );
 $settings_view = file_get_contents( dirname( __DIR__ ) . '/admin/views/settings-page.php' );
-css_tc_check( false !== strpos( $settings_view, 'Lunch alerts' ) && false !== strpos( $settings_view, 'lunch_alert_enabled' ), 'TC-Config has the Lunch alerts section' );
+css_tc_check( false !== strpos( $settings_view, 'Lunch alerts' ) && false !== strpos( $settings_view, 'lunch_alert_enabled' ), 'Settings has the Lunch alerts section' );
 $sheet = file_get_contents( dirname( __DIR__ ) . '/public/views/timecard-sheet.php' );
 css_tc_check( false !== strpos( $sheet, 'missed_lunch' ) && false !== strpos( $sheet, 'No lunch recorded' ), 'employee and admin timecards can show the missed-lunch flag' );
 $overtime = file_get_contents( dirname( __DIR__ ) . '/includes/class-overtime.php' );

@@ -466,14 +466,14 @@ class Css_Tc_Admin {
 	}
 
 	/**
-	 * Visible heading for a TC-Config tab.
+	 * Visible heading for a Settings tab.
 	 *
 	 * @param string $tab Tab slug.
 	 * @return string
 	 */
 	public static function settings_tab_title( $tab ) {
 		$titles = array(
-			'settings'    => __( 'TC-Config', 'css-timeclock-addon' ),
+			'settings'    => __( 'Settings', 'css-timeclock-addon' ),
 			'payday'      => __( 'Pay & Payday', 'css-timeclock-addon' ),
 			'holidays'    => __( 'Holidays', 'css-timeclock-addon' ),
 			'leave'       => __( 'PTO & sick', 'css-timeclock-addon' ),
@@ -498,7 +498,7 @@ class Css_Tc_Admin {
 
 	/**
 	 * One clear USOTC menu: Timecards, Reports, Who's working, Shifts,
-	 * Corrections, Time off, Employee, Locations, TC-Config.
+	 * Corrections, Time off, Employee, Locations, Settings.
 	 *
 	 * @return void
 	 */
@@ -559,7 +559,7 @@ class Css_Tc_Admin {
 		$ordered[] = array( __( 'Employee', 'css-timeclock-addon' ), $cap, $tab_url( 'pins' ), __( 'Employee', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'Locations & departments', 'css-timeclock-addon' ), $cap, $tab_url( 'locations' ), __( 'Locations & departments', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'Holidays', 'css-timeclock-addon' ), $cap, $tab_url( 'holidays' ), __( 'Holidays', 'css-timeclock-addon' ) );
-		$ordered[] = array( __( 'TC-Config', 'css-timeclock-addon' ), $cap, 'css-tc-addon', __( 'TC-Config', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'Settings', 'css-timeclock-addon' ), $cap, 'css-tc-addon', __( 'Settings', 'css-timeclock-addon' ) );
 
 		$submenu[ $parent ] = array_values( $ordered ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 

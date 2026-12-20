@@ -12,7 +12,7 @@ Standalone PIN kiosk, who's-working board, employee timecards, corrections, time
 
 == Description ==
 
-Ultimate Small Office Time Clock (USOTC) is a standalone WordPress time clock. Employees enter a PIN on a shared tablet and clock in or out without a WordPress login. Managers use the USOTC admin menu for timecards, reports, corrections, time off, holidays, locations, and TC-Config.
+Ultimate Small Office Time Clock (USOTC) is a standalone WordPress time clock. Employees enter a PIN on a shared tablet and clock in or out without a WordPress login. Managers use the USOTC admin menu for timecards, reports, corrections, time off, holidays, locations, and Settings.
 
 The plugin folder stays `css-timeclock-addon`. Existing shift posts, department terms, employee roles, PINs, PTO, holidays, and settings keep working when this version replaces 1.12.6. All in One Time Clock Lite is no longer required.
 
@@ -27,7 +27,7 @@ The plugin folder stays `css-timeclock-addon`. Existing shift posts, department 
 
 = 2.0.0 =
 * Standalone plugin. Registers the shift post type, department taxonomy, and staff roles itself so historical punches and users stay intact after AIO Time Clock Lite is removed.
-* Admin menu is USOTC only. There is no Base clock settings or leftover AIO Settings item. Company, location, and department setup stay on Locations & departments. Pay periods stay on TC-Config and Pay & Payday. A stored AIO company name is copied into Locations & departments when USOTC has no companies yet.
+* Admin menu is USOTC only. There is no Base clock settings, leftover AIO Settings, or TC-Config item. The configuration submenu is Settings. The existing page slug `css-tc-addon` still opens that screen. Company, location, and department setup stay on Locations & departments. Pay periods stay on Settings and Pay & Payday. A stored AIO company name is copied into Locations & departments when USOTC has no companies yet.
 * Every USOTC admin page shows the full name Ultimate Small Office Time Clock at the top. The sidebar label stays USOTC.
 * [show_aio_time_clock_lite] renders the employee dashboard when AIO Lite is inactive, so leftover shortcodes never print as raw text. /time-clock/ still opens the PIN kiosk. /my-time-clock/ stays the employee dashboard.
 

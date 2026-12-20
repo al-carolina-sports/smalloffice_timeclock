@@ -21,7 +21,7 @@ All in One Time Clock Lite is no longer required. USOTC registers the same `shif
 1. **PIN kiosk** — `[css_tc_pin_kiosk]`
 2. **Who's working board** — on the kiosk page
 3. **My Time Clock** — `[css_tc_my_times]`. Leftover `[show_aio_time_clock_lite]` renders this dashboard when AIO Lite is inactive.
-4. Admin **USOTC** menu: Timecards, Reports, Who's working, Shifts, Corrections, Time off, Employee, Locations & departments, Holidays, TC-Config. No AIO Settings or Base clock settings item.
+4. Admin **USOTC** menu: Timecards, Reports, Who's working, Shifts, Corrections, Time off, Employee, Locations & departments, Holidays, Settings. No AIO Settings, Base clock settings, or TC-Config item. The Settings page slug stays `css-tc-addon`.
 5. Every USOTC admin page shows **Ultimate Small Office Time Clock** at the top. The sidebar label stays **USOTC**.
 6. Hashed PINs, PIN lockout, and the office IP gate.
 

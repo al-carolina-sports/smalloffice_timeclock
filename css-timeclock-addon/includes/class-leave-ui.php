@@ -1,6 +1,6 @@
 <?php
 /**
- * PTO & sick screens: TC-Config tab, manager Time off page, profile
+ * PTO & sick screens: Settings tab, manager Time off page, profile
  * section, and the employee request endpoints.
  *
  * @package CssTimeclockAddon
@@ -124,7 +124,7 @@ class Css_Tc_Leave_Ui {
 
 	/*
 	 * ------------------------------------------------------------------
-	 * TC-Config → PTO & sick
+	 * Settings → PTO & sick
 	 * ------------------------------------------------------------------
 	 */
 
