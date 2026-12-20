@@ -141,14 +141,12 @@ class Css_Tc_Reports {
 		if ( Css_Tc_Plugin::aio_is_active() ) {
 			$this->adopt_aio_reports_screen();
 		}
-		$can_cap  = current_user_can( Css_Tc_Plugin::MANAGE_CAP );
-		$can_opts = current_user_can( 'manage_options' );
-		if ( ! self::user_may_view( $can_cap, $can_opts ) ) {
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
 			return;
 		}
 
 		$parent = self::menu_parent();
-		$cap    = self::menu_capability( $can_cap, $can_opts );
+		$cap    = Css_Tc_Plugin::admin_capability();
 
 		add_submenu_page(
 			$parent,

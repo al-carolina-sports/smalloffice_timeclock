@@ -83,7 +83,11 @@ class Css_Tc_Core {
 		}
 
 		foreach ( self::role_definitions() as $slug => $def ) {
-			if ( get_role( $slug ) ) {
+			$role = get_role( $slug );
+			if ( $role ) {
+				if ( 'time_clock_admin' === $slug && empty( $role->capabilities['css_tc_manage'] ) ) {
+					$role->add_cap( 'css_tc_manage' );
+				}
 				continue;
 			}
 			add_role( $slug, $def['label'], $def['caps'] );

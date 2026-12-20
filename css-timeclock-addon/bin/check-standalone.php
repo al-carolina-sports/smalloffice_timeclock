@@ -61,6 +61,9 @@ foreach ( array( 'employee', 'volunteer', 'manager', 'contractor', 'time_clock_a
 	css_tc_check( isset( $roles[ $role ] ), "role {$role} is defined" );
 }
 css_tc_check( ! empty( $roles['time_clock_admin']['caps']['css_tc_manage'] ), 'Time Clock Admin gets css_tc_manage' );
+css_tc_check( '2' === Css_Tc_Plugin::CAPS_VERSION, 'caps version 2 re-grants css_tc_manage on upgrade' );
+$plugin_src = file_get_contents( CSS_TC_ADDON_DIR . 'includes/class-plugin.php' );
+css_tc_check( false !== strpos( $plugin_src, 'lacks css_tc_manage' ) || false !== strpos( $plugin_src, 'capabilities[ self::MANAGE_CAP ]' ), 'maybe_grant_caps heals a missing time_clock_admin capability' );
 
 $core = file_get_contents( CSS_TC_ADDON_DIR . 'includes/class-core.php' );
 css_tc_check( false !== strpos( $core, "register_post_type" ) && false !== strpos( $core, "'shift'" ), 'shift post type is registered by USOTC' );

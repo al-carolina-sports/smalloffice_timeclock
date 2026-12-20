@@ -539,10 +539,7 @@ class Css_Tc_Admin {
 		if ( isset( $by_slug[ Css_Tc_Reports::PAGE_SLUG ] ) ) {
 			$item      = $by_slug[ Css_Tc_Reports::PAGE_SLUG ];
 			$item[0]   = __( 'Reports', 'css-timeclock-addon' );
-			$item[1]   = Css_Tc_Reports::menu_capability(
-				current_user_can( Css_Tc_Plugin::MANAGE_CAP ),
-				current_user_can( 'manage_options' )
-			);
+			$item[1]   = Css_Tc_Plugin::admin_capability();
 			$ordered[] = $item;
 		}
 		$ordered[] = array( __( 'Who\'s working', 'css-timeclock-addon' ), $cap, self::MONITORING_SLUG, __( 'Who\'s working', 'css-timeclock-addon' ) );

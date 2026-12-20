@@ -282,8 +282,12 @@ class Css_Tc_Plugin {
 
 	/**
 	 * Bump when the roles that get MANAGE_CAP change.
+	 *
+	 * Version 2 re-grants css_tc_manage even when version 1 was already
+	 * stored. AIO Lite could rebuild time_clock_admin and drop the cap
+	 * while the stored version stayed at 1.
 	 */
-	const CAPS_VERSION = '1';
+	const CAPS_VERSION = '2';
 
 	/**
 	 * Roles that manage the time clock.
@@ -295,40 +299,42 @@ class Css_Tc_Plugin {
 	}
 
 	/**
-	 * Give manager roles the USOTC capability (activation, and once after an
-	 * upgrade, or when the Time Clock Admin role appears later).
+	 * Give manager roles the USOTC capability.
 	 *
-	 * @param bool $force Grant even if already recorded.
+	 * Always inspects administrator and time_clock_admin. If either role
+	 * exists and lacks css_tc_manage, the cap is restored even when
+	 * css_tc_caps_version was already recorded.
+	 *
+	 * @param bool $force Grant even if the role already has the cap.
 	 * @return void
 	 */
 	public static function maybe_grant_caps( $force = false ) {
 		if ( ! function_exists( 'get_role' ) ) {
 			return;
 		}
-		$have = get_option( 'css_tc_caps_version', '' );
-		$seen = (array) get_option( 'css_tc_caps_roles', array() );
-		$todo = array();
+		$seen    = array();
+		$changed = false;
 		foreach ( self::manager_roles() as $role_name ) {
-			if ( $force || self::CAPS_VERSION !== $have || ! in_array( $role_name, $seen, true ) ) {
-				$todo[] = $role_name;
-			}
-		}
-		if ( empty( $todo ) ) {
-			return;
-		}
-		foreach ( $todo as $role_name ) {
 			$role = get_role( $role_name );
-			if ( $role ) {
+			if ( ! $role ) {
+				continue;
+			}
+			$seen[] = $role_name;
+			$has    = ! empty( $role->capabilities[ self::MANAGE_CAP ] );
+			if ( $force || ! $has ) {
 				$role->add_cap( self::MANAGE_CAP );
-				$seen[] = $role_name;
+				$changed = true;
 			}
 		}
-		update_option( 'css_tc_caps_version', self::CAPS_VERSION, true );
-		update_option( 'css_tc_caps_roles', array_values( array_unique( $seen ) ), true );
+		$have = get_option( 'css_tc_caps_version', '' );
+		if ( $changed || self::CAPS_VERSION !== (string) $have || $force ) {
+			update_option( 'css_tc_caps_version', self::CAPS_VERSION, true );
+			update_option( 'css_tc_caps_roles', array_values( array_unique( $seen ) ), true );
+		}
 
 		// The signed-in user's capabilities may already be loaded for this
 		// request; refresh them so the first page after an upgrade works.
-		if ( function_exists( 'wp_get_current_user' ) && did_action( 'set_current_user' ) ) {
+		if ( $changed && function_exists( 'wp_get_current_user' ) && did_action( 'set_current_user' ) ) {
 			$user = wp_get_current_user();
 			if ( $user && $user->exists() ) {
 				$user->get_role_caps();
