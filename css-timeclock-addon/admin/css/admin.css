@@ -41,6 +41,39 @@
 	align-items: center;
 }
 
+.css-tc-admin .css-tc-clear-pin {
+	white-space: nowrap;
+}
+
+.css-tc-admin .css-tc-salaried label,
+.css-tc-admin .css-tc-holiday-elig label,
+.css-tc-admin .css-tc-board-vis label {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 4px;
+}
+
+.css-tc-admin .css-tc-salaried-msg,
+.css-tc-admin .css-tc-holiday-elig-msg,
+.css-tc-admin .css-tc-board-vis-msg {
+	display: block;
+	margin-top: 4px;
+	font-size: 12px;
+	color: #00a32a;
+}
+
+.css-tc-admin .css-tc-salaried-msg.is-error,
+.css-tc-admin .css-tc-holiday-elig-msg.is-error,
+.css-tc-admin .css-tc-board-vis-msg.is-error {
+	color: #b32d2e;
+}
+
+.css-tc-admin .css-tc-salaried-msg[hidden],
+.css-tc-admin .css-tc-holiday-elig-msg[hidden],
+.css-tc-admin .css-tc-board-vis-msg[hidden] {
+	display: none;
+}
+
 .css-tc-admin .css-tc-pin-field {
 	position: relative;
 	display: inline-flex;
@@ -237,13 +270,20 @@
 
 @media (max-width: 782px) {
 	.css-tc-admin .css-tc-pin-form {
-		flex-direction: column;
-		align-items: stretch;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
 	}
 
 	.css-tc-admin .css-tc-pin-field,
 	.css-tc-admin .css-tc-pin-field .css-tc-pin-input {
-		width: 100%;
+		width: auto;
+		max-width: 100%;
+	}
+
+	.css-tc-admin .css-tc-pin-form .css-tc-pin-row-msg {
+		flex-basis: 100%;
+		margin-left: 0;
 	}
 }
 

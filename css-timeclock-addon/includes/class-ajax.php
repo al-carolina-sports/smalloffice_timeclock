@@ -37,6 +37,7 @@ class Css_Tc_Ajax {
 		add_action( 'wp_ajax_css_tc_save_pin', array( $self, 'save_pin' ) );
 		add_action( 'wp_ajax_css_tc_save_board_visibility', array( $self, 'save_board_visibility' ) );
 		add_action( 'wp_ajax_css_tc_save_holiday_eligibility', array( $self, 'save_holiday_eligibility' ) );
+		add_action( 'wp_ajax_css_tc_save_salaried', array( $self, 'save_salaried' ) );
 		add_action( 'wp_ajax_css_tc_clear_pin', array( $self, 'clear_pin' ) );
 		add_action( 'wp_ajax_css_tc_reveal_pin', array( $self, 'reveal_pin' ) );
 		add_action( 'wp_ajax_css_tc_reveal_my_pin', array( $self, 'reveal_my_pin' ) );
@@ -106,6 +107,12 @@ class Css_Tc_Ajax {
 		css_tc_addon()->pins->record_success();
 
 		$open = css_tc_addon()->punches->open_shift_for( $user_id );
+
+		// Salaried / exempt: no clock-in. An open shift can still be resolved
+		// so the employee can clock out.
+		if ( Css_Tc_Employees::salaried_blocks_punch( css_tc_addon()->employees->is_salaried( $user_id ), '', ! empty( $open['is_clocked_in'] ) ) ) {
+			wp_send_json_error( array( 'message' => Css_Tc_Employees::salaried_clock_message() ), 403 );
+		}
 
 		// On leave or inactive: no kiosk use, except clocking out of a shift
 		// that was still open when the status changed.
@@ -231,8 +238,12 @@ class Css_Tc_Ajax {
 
 		css_tc_addon()->pins->record_success();
 
+		$still_open = css_tc_addon()->punches->open_shift_for( $user_id );
+		if ( Css_Tc_Employees::salaried_blocks_punch( css_tc_addon()->employees->is_salaried( $user_id ), $clock_act, ! empty( $still_open['is_clocked_in'] ) ) ) {
+			wp_send_json_error( array( 'message' => Css_Tc_Employees::salaried_clock_message() ), 403 );
+		}
+
 		if ( ! css_tc_addon()->status->can_punch( $user_id ) ) {
-			$still_open = css_tc_addon()->punches->open_shift_for( $user_id );
 			if ( 'clock_out' !== $clock_act || empty( $still_open['is_clocked_in'] ) ) {
 				wp_send_json_error( array( 'message' => __( 'You can\'t clock in right now. Please see your manager.', 'css-timeclock-addon' ) ), 403 );
 			}
@@ -560,6 +571,34 @@ class Css_Tc_Ajax {
 					: __( 'Hidden from Who\'s working now.', 'css-timeclock-addon' ),
 				'user_id' => $user_id,
 				'show'    => $show ? 1 : 0,
+			)
+		);
+	}
+
+	/**
+	 * Per-employee: Salaried / Exempt (no time clock). Holiday eligibility
+	 * is left unchanged.
+	 *
+	 * @return void
+	 */
+	public function save_salaried() {
+		$this->verify_admin();
+
+		$user_id = isset( $_POST['user_id'] ) ? absint( $_POST['user_id'] ) : 0;
+		if ( $user_id < 1 || ! css_tc_addon()->employees->is_employee( $user_id ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid employee.', 'css-timeclock-addon' ) ), 400 );
+		}
+
+		$salaried = ! empty( $_POST['salaried'] );
+		css_tc_addon()->employees->set_salaried( $user_id, $salaried );
+
+		wp_send_json_success(
+			array(
+				'message'  => $salaried
+					? __( 'Salaried / Exempt. This employee does not use the time clock.', 'css-timeclock-addon' )
+					: __( 'Hourly. This employee can use the time clock.', 'css-timeclock-addon' ),
+				'user_id'  => $user_id,
+				'salaried' => $salaried ? 1 : 0,
 			)
 		);
 	}

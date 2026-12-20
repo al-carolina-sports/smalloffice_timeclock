@@ -4,7 +4,7 @@ Tags: time clock, kiosk, pin, employee, aio time clock
 Requires at least: 5.0
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.12.4
+Stable tag: 1.12.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -24,6 +24,10 @@ This plugin does not modify aio-time-clock-lite files. In wp-admin the add-on is
 4. Set employee PINs under USOTC.
 
 == Changelog ==
+
+= 1.12.6 =
+* Per-employee "Salaried / Exempt (no time clock)" checkbox on USOTC → Employee and on the user profile (Time clock employment). Independent of Eligible for paid holidays. When checked, the employee is left off the kiosk name list, cannot clock in, is hidden from Who's working now unless an open shift still needs closing, and is omitted from hourly pay-period totals and CSVs. Time off stays available. Admin capabilities are unchanged. Historical shifts stay on the timecard.
+* Employee PIN row: the Clear button is labeled Clear PIN and sits immediately next to the PIN field, before Save PIN.
 
 = 1.12.3 =
 * Per-employee "Eligible for paid holidays" checkbox (on by default) on the user profile (Time clock employment) and on USOTC → Employee, next to "Show on Who's working now". Unticking leaves that person off automatic holiday pay, hours, and the holiday badge on their timecard, Pay & Payday calendar, reports, and CSVs. Worked hours and PTO are unchanged. A manager can still add holiday hours under Time off.

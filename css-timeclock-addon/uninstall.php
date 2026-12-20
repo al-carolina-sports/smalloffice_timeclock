@@ -92,6 +92,7 @@ delete_metadata( 'user', 0, 'css_tc_refused_dismissed', '', true );
 // Hire dates and introductory periods.
 delete_metadata( 'user', 0, 'css_tc_hire_date', '', true );
 delete_metadata( 'user', 0, 'css_tc_board_hidden', '', true );
+delete_metadata( 'user', 0, 'css_tc_salaried', '', true );
 delete_metadata( 'user', 0, 'css_tc_intro_days', '', true );
 delete_metadata( 'user', 0, 'css_tc_holiday_ineligible', '', true );
 

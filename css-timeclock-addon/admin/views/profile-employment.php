@@ -9,6 +9,7 @@
  * @var int     $intro
  * @var string  $from
  * @var bool    $ineligible
+ * @var bool    $salaried
  * @var bool    $holidays
  * @var bool    $hire_readonly
  */
@@ -148,6 +149,18 @@ $css_tc_slabs = Css_Tc_Status::labels();
 			</label>
 			<p class="description">
 				<?php echo esc_html__( 'On by default. Uncheck if this person should not receive automatic holiday pay, for example because they get it from another job. Worked hours and PTO are unchanged. A manager can still add holiday hours under Time off.', 'css-timeclock-addon' ); ?>
+			</p>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row"><?php echo esc_html__( 'Salaried / Exempt', 'css-timeclock-addon' ); ?></th>
+		<td>
+			<label for="css_tc_salaried">
+				<input type="checkbox" name="css_tc_salaried" id="css_tc_salaried" value="1" <?php checked( ! empty( $salaried ) ); ?> />
+				<?php echo esc_html__( 'Salaried / Exempt (no time clock)', 'css-timeclock-addon' ); ?>
+			</label>
+			<p class="description">
+				<?php echo esc_html__( 'Off by default. When checked, this person is left off the kiosk name list, cannot clock in, is hidden from Who\'s working now unless an open shift still needs closing, and is omitted from hourly pay-period totals. Time off stays available. Eligible for paid holidays is a separate checkbox. WordPress and time-clock admin access are unchanged. Historical shifts stay on the timecard.', 'css-timeclock-addon' ); ?>
 			</p>
 		</td>
 	</tr>
