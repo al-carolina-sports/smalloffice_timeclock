@@ -37,6 +37,7 @@ $css_tc_status = array(
 );
 ?>
 <div class="wrap css-tc-admin css-tc-timeoff">
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
 	<h1><?php echo esc_html__( 'Time off', 'css-timeclock-addon' ); ?></h1>
 	<?php if ( $notice ) : ?>
 		<div class="notice <?php echo $notice['error'] ? 'notice-error' : 'notice-success'; ?> is-dismissible"><p><?php echo esc_html( $notice['message'] ); ?></p></div>

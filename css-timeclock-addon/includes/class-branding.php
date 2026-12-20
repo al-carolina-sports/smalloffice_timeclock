@@ -19,7 +19,7 @@ class Css_Tc_Branding {
 	/** Short name: admin menu and "USOTC → TC-Config" style references. */
 	const BRAND     = 'USOTC';
 	/** Full product name: plugin list, page headings, kiosk. */
-	const FULL_NAME = 'Ultimate Small Office Timeclock';
+	const FULL_NAME = 'Ultimate Small Office Time Clock';
 	const CORE_NAME = 'USOTC Core';
 
 	/**
@@ -295,17 +295,7 @@ class Css_Tc_Branding {
 			if ( self::is_our_plugin_file( (string) $file ) ) {
 				$plugins[ $file ]['Name']  = self::FULL_NAME;
 				$plugins[ $file ]['Title'] = self::FULL_NAME;
-				continue;
 			}
-			if ( ! self::is_aio_plugin_file( (string) $file, $data ) ) {
-				continue;
-			}
-			$plugins[ $file ]['Name']       = self::CORE_NAME;
-			$plugins[ $file ]['Title']      = self::CORE_NAME;
-			$plugins[ $file ]['Author']     = '';
-			$plugins[ $file ]['AuthorName'] = '';
-			$plugins[ $file ]['AuthorURI']  = '';
-			$plugins[ $file ]['PluginURI']  = '';
 		}
 
 		return $plugins;

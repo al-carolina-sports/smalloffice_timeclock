@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap css-tc-admin">
-	<h1><?php echo esc_html( Css_Tc_Branding::FULL_NAME ); ?></h1>
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
+	<h1><?php echo esc_html( Css_Tc_Admin::settings_tab_title( $tab ) ); ?></h1>
 	<p class="css-tc-lead">
 		<?php echo esc_html__( 'Shared tablet kiosks. Employees clock in and out with a PIN — no WordPress login on the tablet.', 'css-timeclock-addon' ); ?>
 	</p>
@@ -506,9 +507,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</form>
 
 		<div class="css-tc-help">
-			<h2><?php echo esc_html__( 'How punches reach AIO Lite', 'css-timeclock-addon' ); ?></h2>
+			<h2><?php echo esc_html__( 'How punches are stored', 'css-timeclock-addon' ); ?></h2>
 			<p>
-				<?php echo esc_html__( 'AIO Lite’s clock AJAX only runs for a logged-in WordPress user. This add-on does not edit AIO files. After a valid PIN it creates or closes the same shift custom posts AIO uses (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. If someone still uses AIO’s clock button, that save is rewritten to UTC. The /time-clock/ page redirects to an USOTC kiosk. USOTC → Real Time Monitoring lists fresh open shifts as working and older open shifts as missed clock-outs, in the site timezone.', 'css-timeclock-addon' ); ?>
+				<?php echo esc_html__( 'After a valid PIN the kiosk creates or closes a shift record (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. The /time-clock/ page redirects to the PIN kiosk. USOTC → Who\'s working lists fresh open shifts and older open shifts as missed clock-outs, in the site timezone. Company, location, and department setup lives on Locations & departments. Pay periods live on this TC-Config tab and Pay & Payday.', 'css-timeclock-addon' ); ?>
 			</p>
 		</div>
 	<?php elseif ( 'pins' === $tab ) : ?>

@@ -1,6 +1,6 @@
 <?php
 /**
- * CLI checks for USOTC menu labels and Codebangers HTML removal.
+ * CLI checks for USOTC plugin naming and leftover AIO menu labels.
  *
  * Usage: php bin/check-branding.php
  *
@@ -56,84 +56,27 @@ function css_tc_check( $cond, $label ) {
 	echo "FAIL {$label}\n";
 }
 
+css_tc_check( 'USOTC' === Css_Tc_Branding::BRAND, 'sidebar brand stays USOTC' );
+css_tc_check( 'Ultimate Small Office Time Clock' === Css_Tc_Branding::FULL_NAME, 'full product name is Ultimate Small Office Time Clock' );
+
 $menu = array(
-	5 => array( 'Time Clock Lite', 'edit_posts', 'aio-tc-lite', 'Time Clock Lite', 'menu-top', 'hook', 'dashicons-clock' ),
+	5 => array( 'USOTC', 'css_tc_manage', 'css-tc-addon', 'Ultimate Small Office Time Clock', 'menu-top', 'hook', 'dashicons-clock' ),
 	6 => array( 'Posts', 'edit_posts', 'edit.php', 'Posts' ),
 );
 $submenu = array(
-	'aio-tc-lite' => array(
-		array( 'Settings', 'edit_posts', 'aio-tc-lite', 'Settings' ),
-		array( 'Real Time Monitoring', 'edit_posts', 'aio-monitoring-sub', 'Real Time Monitoring' ),
-		array( 'Employees', 'edit_posts', 'aio-employees-sub', 'Employees' ),
-		array( 'Time Clock Lite', 'edit_posts', 'aio-tc-lite', 'Time Clock Lite' ),
-		array( 'Kiosk & PINs', 'edit_posts', 'css-tc-addon', 'Kiosk & PINs' ),
-	),
-	'options-general.php' => array(
-		array( 'Time Clock Kiosk', 'manage_options', 'css-tc-addon', 'Time Clock Kiosk' ),
-		array( 'General', 'manage_options', 'options-general.php', 'General Settings' ),
+	'css-tc-addon' => array(
+		array( 'USOTC', 'css_tc_manage', 'css-tc-addon', 'USOTC' ),
+		array( 'Timecards', 'css_tc_manage', 'css-tc-timecards', 'Timecards' ),
+		array( 'Kiosk & PINs', 'css_tc_manage', 'css-tc-addon', 'Kiosk & PINs' ),
 	),
 );
 
 Css_Tc_Branding::rebrand_menu_arrays( $menu, $submenu );
 
-css_tc_check( 'USOTC' === $menu[5][0] && 'USOTC' === $menu[5][3], 'top-level Time Clock Lite becomes USOTC' );
+css_tc_check( 'USOTC' === $menu[5][0], 'top-level menu stays USOTC' );
 css_tc_check( 'Posts' === $menu[6][0], 'unrelated top-level menu stays' );
-css_tc_check( 'Settings' === $submenu['aio-tc-lite'][0][0], 'Settings submenu stays' );
-css_tc_check( 'Real Time Monitoring' === $submenu['aio-tc-lite'][1][0], 'Real Time Monitoring stays' );
-css_tc_check( 'Employees' === $submenu['aio-tc-lite'][2][0], 'Employees stays' );
-css_tc_check( 'USOTC' === $submenu['aio-tc-lite'][3][0] && 'USOTC' === $submenu['aio-tc-lite'][3][3], 'duplicate Time Clock Lite submenu becomes USOTC' );
-css_tc_check( 'USOTC' === $submenu['aio-tc-lite'][4][0] && 'USOTC' === $submenu['aio-tc-lite'][4][3], 'Kiosk & PINs menu becomes USOTC' );
-css_tc_check( 'USOTC' === $submenu['options-general.php'][0][0] && 'USOTC' === $submenu['options-general.php'][0][3], 'Settings → Time Clock Kiosk becomes USOTC' );
-css_tc_check( 'General' === $submenu['options-general.php'][1][0], 'unrelated settings item stays' );
-
-$settings = <<<'HTML'
-<div class="wrap aio_admin_wrapper">
-    <a href="https://codebangers.com" target="_blank">
-        <img src="https://example.com/wp-content/plugins/aio-time-clock-lite/images/logo.png" style="width:15%;">
-    </a>
-
-    <h1>All in One Time Clock Lite</h1>
-    <h2 class="nav-tab-wrapper">
-        <a href="?page=aio-tc-lite&tab=general_settings" class="nav-tab nav-tab-active">Settings</a>
-        <a href="?page=aio-tc-lite&tab=help" class="nav-tab">
-            <i class="dashicons dashicons-phone"></i>
-            Help
-        </a>
-        <a href="?page=aio-tc-lite&tab=get_pro" class="nav-tab">Get Pro</a>
-    </h2>
-    <a href="https://codebangers.com/product/all-in-one-time-clock/" target="_blank" class="button button-primary aio-pro-button">Available in Pro</a>
-        <div class="aio-support-section">
-            <div class="support-image">
-                <img src="https://example.com/wp-content/plugins/aio-time-clock-lite/images/support.jpg" alt="Support">
-            </div>
-            <div class="support-content">
-                <h2>Need Support?</h2>
-                <p>We are here to help!</p>
-                <a href="https://codebangers.com/support/" class="button-primary" target="_blank">Get Support</a>
-            </div>
-        </div>
-    <p>Thanks again for using the All In One Time Clock Lite <a href="?page=aio-tc-lite">Navigate to Settings Page</a></p>
-</div>
-HTML;
-
-$monitoring = '<div class="wrap aio_admin_wrapper">'
-	. '<a href="https://codebangers.com" target="_blank"><img src="https://example.com/wp-content/plugins/aio-time-clock-lite/images/logo.png" style="width:15%;"></a>'
-	. '<hr><h1 style="padding-left: 10px;">Employees Currently Working</h1></div>';
-
-$settings_out   = Css_Tc_Branding::filter_aio_admin_html( $settings );
-$monitoring_out = Css_Tc_Branding::filter_aio_admin_html( $monitoring );
-
-css_tc_check( false === stripos( $settings_out, 'logo.png' ), 'settings logo removed' );
-css_tc_check( false === stripos( $settings_out, 'codebangers.com"' ) && false === stripos( $settings_out, "codebangers.com'" ), 'settings codebangers logo and support links removed' );
-css_tc_check( false !== strpos( $settings_out, '<h1>USOTC</h1>' ), 'settings h1 is USOTC' );
-css_tc_check( false === stripos( $settings_out, 'tab=help' ), 'help tab removed' );
-css_tc_check( false === stripos( $settings_out, 'aio-support-section' ), 'support banner removed' );
-css_tc_check( false === stripos( $settings_out, 'All In One Time Clock Lite' ), 'news credit renamed' );
-css_tc_check( false !== strpos( $settings_out, 'Thanks again for using USOTC' ), 'news credit says USOTC' );
-css_tc_check( false !== strpos( $settings_out, 'aio-pro-button' ), 'pro button left for upsell CSS' );
-css_tc_check( false !== strpos( $settings_out, 'tab=general_settings' ), 'settings tab kept' );
-css_tc_check( false === stripos( $monitoring_out, 'logo.png' ) && false === stripos( $monitoring_out, '<hr>' ), 'monitoring logo and following rule removed' );
-css_tc_check( false !== strpos( $monitoring_out, 'Employees Currently Working' ), 'monitoring heading kept' );
+css_tc_check( 'Timecards' === $submenu['css-tc-addon'][1][0], 'Timecards submenu stays' );
+css_tc_check( 'USOTC' === $submenu['css-tc-addon'][2][0] && 'USOTC' === $submenu['css-tc-addon'][2][3], 'Kiosk & PINs menu becomes USOTC' );
 
 $plugins = array(
 	'css-timeclock-addon/css-timeclock-addon.php' => array(
@@ -158,24 +101,12 @@ if ( ! defined( 'CSS_TC_ADDON_BASENAME' ) ) {
 }
 $branding = new Css_Tc_Branding();
 $plugins  = $branding->filter_plugins( $plugins );
-css_tc_check( 'Ultimate Small Office Timeclock' === $plugins['css-timeclock-addon/css-timeclock-addon.php']['Name'], 'addon plugin name is Ultimate Small Office Timeclock' );
-$aio = $plugins['aio-time-clock-lite/aio-time-clock-lite.php'];
-css_tc_check( 'USOTC Core' === $aio['Name'] && 'USOTC Core' === $aio['Title'], 'AIO plugin name is USOTC Core' );
-css_tc_check( '' === $aio['Author'] && '' === $aio['AuthorName'] && '' === $aio['AuthorURI'] && '' === $aio['PluginURI'], 'AIO author and URIs blanked' );
+css_tc_check( 'Ultimate Small Office Time Clock' === $plugins['css-timeclock-addon/css-timeclock-addon.php']['Name'], 'plugin list name is Ultimate Small Office Time Clock' );
+css_tc_check( 'All in One Time Clock Lite - Tracking Employee Time Has Never Been Easier' === $plugins['aio-time-clock-lite/aio-time-clock-lite.php']['Name'], 'leftover AIO plugin keeps its own name so it can be deactivated' );
 css_tc_check( 'Hello' === $plugins['hello.php']['Name'] && 'Someone' === $plugins['hello.php']['Author'], 'other plugins untouched' );
 
-$meta = array(
-	'Version 2.1.0',
-	'By <a href="https://codebangers.com">Codebangers</a>',
-	'<a href="https://example.com/plugin-install.php?tab=plugin-information&amp;plugin=aio-time-clock-lite">View details</a>',
-);
-$meta = $branding->filter_plugin_row_meta( $meta, 'aio-time-clock-lite/aio-time-clock-lite.php' );
-css_tc_check( array( 'Version 2.1.0' ) === array_values( $meta ), 'AIO row meta drops Codebangers and View details' );
-
-$title = $branding->filter_admin_title( 'Time Clock Lite &lsaquo; Sandbox &#8212; WordPress', 'Time Clock Lite' );
-css_tc_check( false === strpos( $title, 'USOTC' ), 'admin title unchanged off AIO screens' );
-$_GET['page'] = 'aio-tc-lite';
-$title        = $branding->filter_admin_title( 'Time Clock Lite &lsaquo; Sandbox &#8212; WordPress', 'Time Clock Lite' );
-css_tc_check( 0 === strpos( $title, 'USOTC ' ), 'admin title replaces Time Clock Lite on AIO screens' );
+$admin = file_get_contents( dirname( __DIR__ ) . '/includes/class-admin.php' );
+css_tc_check( false === strpos( $admin, 'Base clock settings' ), 'USOTC menu has no Base clock settings item' );
+css_tc_check( false === strpos( $admin, 'aio-tc-lite' ) || false !== strpos( $admin, "remove_menu_page( 'aio-tc-lite' )" ), 'leftover AIO top-level menu is removed when AIO is still active' );
 
 exit( $failed > 0 ? 1 : 0 );

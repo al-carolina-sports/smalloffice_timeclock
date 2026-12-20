@@ -41,7 +41,8 @@ $css_tc_monitor_row = static function ( $row ) {
 };
 ?>
 <div class="wrap css-tc-monitor">
-	<h1><?php echo esc_html__( 'Real Time Monitoring', 'css-timeclock-addon' ); ?></h1>
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
+	<h1><?php echo esc_html__( 'Who\'s working', 'css-timeclock-addon' ); ?></h1>
 	<p class="css-tc-monitor__lead">
 		<?php
 		echo esc_html(

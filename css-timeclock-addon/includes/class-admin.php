@@ -10,9 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Time Clock submenu when AIO is present; otherwise Settings.
+ * Top-level USOTC admin menu and screens.
  */
 class Css_Tc_Admin {
+
+	const MENU_SLUG       = 'css-tc-addon';
+	const MONITORING_SLUG = 'css-tc-monitoring';
+	const SHIFTS_SLUG     = 'css-tc-shifts';
 
 	/**
 	 * @return void
@@ -31,44 +35,50 @@ class Css_Tc_Admin {
 	 * @return void
 	 */
 	public function add_menu() {
-		$page = 'css-tc-addon';
+		$cap = Css_Tc_Plugin::admin_capability();
 
-		if ( ! Css_Tc_Plugin::aio_is_active() ) {
-			add_options_page(
-				Css_Tc_Branding::FULL_NAME,
-				Css_Tc_Branding::BRAND,
-				'manage_options',
-				$page,
-				array( $this, 'render_page' )
-			);
-		}
-
-		if ( Css_Tc_Plugin::aio_is_active() ) {
-			add_submenu_page(
-				'aio-tc-lite',
-				Css_Tc_Branding::FULL_NAME,
-				Css_Tc_Branding::BRAND,
-				Css_Tc_Plugin::admin_capability(),
-				$page,
-				array( $this, 'render_page' )
-			);
-			add_submenu_page(
-				'aio-tc-lite',
-				__( 'Timecards', 'css-timeclock-addon' ),
-				__( 'Timecards', 'css-timeclock-addon' ),
-				Css_Tc_Plugin::admin_capability(),
-				'css-tc-timecards',
-				array( $this, 'render_timecards' )
-			);
-		} else {
-			add_options_page(
-				__( 'Timecards', 'css-timeclock-addon' ),
-				__( 'Timecards', 'css-timeclock-addon' ),
-				'manage_options',
-				'css-tc-timecards',
-				array( $this, 'render_timecards' )
-			);
-		}
+		add_menu_page(
+			Css_Tc_Branding::FULL_NAME,
+			Css_Tc_Branding::BRAND,
+			$cap,
+			self::MENU_SLUG,
+			array( $this, 'render_page' ),
+			'dashicons-clock',
+			58
+		);
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Timecards', 'css-timeclock-addon' ),
+			__( 'Timecards', 'css-timeclock-addon' ),
+			$cap,
+			'css-tc-timecards',
+			array( $this, 'render_timecards' )
+		);
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Who\'s working', 'css-timeclock-addon' ),
+			__( 'Who\'s working', 'css-timeclock-addon' ),
+			$cap,
+			self::MONITORING_SLUG,
+			array( $this, 'render_monitoring' )
+		);
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Shifts', 'css-timeclock-addon' ),
+			__( 'Shifts', 'css-timeclock-addon' ),
+			$cap,
+			self::SHIFTS_SLUG,
+			array( $this, 'render_shifts' )
+		);
+		// Older Who's working links used AIO's monitoring slug.
+		add_submenu_page(
+			self::MENU_SLUG,
+			__( 'Who\'s working', 'css-timeclock-addon' ),
+			__( 'Who\'s working', 'css-timeclock-addon' ),
+			$cap,
+			'aio-monitoring-sub',
+			array( $this, 'render_monitoring' )
+		);
 	}
 
 	/**
@@ -81,7 +91,11 @@ class Css_Tc_Admin {
 		}
 
 		$is_timecards  = ( false !== strpos( (string) $hook, 'css-tc-timecards' ) );
-		$is_monitoring = ( false !== strpos( (string) $hook, 'aio-monitoring-sub' ) ) || ( false !== strpos( (string) $hook, Css_Tc_Leave_Ui::PAGE ) );
+		$is_monitoring = ( false !== strpos( (string) $hook, 'aio-monitoring-sub' ) )
+			|| ( false !== strpos( (string) $hook, self::MONITORING_SLUG ) )
+			|| ( false !== strpos( (string) $hook, Css_Tc_Leave_Ui::PAGE ) )
+			|| ( false !== strpos( (string) $hook, self::SHIFTS_SLUG ) )
+			|| ( false !== strpos( (string) $hook, Css_Tc_Reports::PAGE_SLUG ) );
 		$is_ours       = $is_timecards || $is_monitoring || ( false !== strpos( (string) $hook, 'css-tc-addon' ) );
 		if ( ! $is_ours ) {
 			return;
@@ -95,6 +109,15 @@ class Css_Tc_Admin {
 				CSS_TC_ADDON_ASSET_VERSION
 			);
 			return;
+		}
+
+		if ( $is_timecards ) {
+			wp_enqueue_style(
+				'css-tc-admin',
+				CSS_TC_ADDON_URL . 'admin/css/admin.css',
+				array(),
+				CSS_TC_ADDON_ASSET_VERSION
+			);
 		}
 
 		if ( $is_timecards ) {
@@ -284,10 +307,8 @@ class Css_Tc_Admin {
 	}
 
 	/**
-	 * Swap AIO's Real Time Monitoring callback for the USOTC screen.
-	 *
-	 * The menu slug stays aio-monitoring-sub so existing links keep working.
-	 * AIO's page lists every open shift and prints the stored UTC digits.
+	 * Swap AIO's Real Time Monitoring callback for the USOTC screen when
+	 * AIO Lite is still active during upgrade.
 	 *
 	 * @return void
 	 */
@@ -303,6 +324,45 @@ class Css_Tc_Admin {
 
 		remove_all_actions( $hook );
 		add_action( $hook, array( $this, 'render_monitoring' ) );
+	}
+
+	/**
+	 * Recent shift posts, in the site timezone.
+	 *
+	 * @return void
+	 */
+	public function render_shifts() {
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
+			wp_die( esc_html__( 'You do not have permission to view shifts.', 'css-timeclock-addon' ) );
+		}
+
+		$paged = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$query = new WP_Query(
+			array(
+				'post_type'      => Css_Tc_Punches::POST_TYPE,
+				'post_status'    => array( 'publish', 'private' ),
+				'posts_per_page' => 50,
+				'paged'          => $paged,
+				'orderby'        => 'ID',
+				'order'          => 'DESC',
+			)
+		);
+		$shifts = array();
+		$time   = css_tc_addon()->time;
+		foreach ( $query->posts as $post ) {
+			$clock_in  = (string) get_post_meta( $post->ID, 'employee_clock_in_time', true );
+			$clock_out = (string) get_post_meta( $post->ID, 'employee_clock_out_time', true );
+			$author    = (int) $post->post_author;
+			$shifts[]  = array(
+				'id'        => (int) $post->ID,
+				'name'      => css_tc_addon()->employees->display_name( $author ),
+				'clock_in'  => '' !== $clock_in ? $time->format_site( $clock_in, 'M j, Y g:i A' ) : '—',
+				'clock_out' => '' !== $clock_out ? $time->format_site( $clock_out, 'M j, Y g:i A' ) : __( 'Open', 'css-timeclock-addon' ),
+				'timecard'  => self::timecards_url( array( 'employee' => $author ) ),
+			);
+		}
+		$total_pages = (int) $query->max_num_pages;
+		include CSS_TC_ADDON_DIR . 'admin/views/shifts-page.php';
 	}
 
 	/**
@@ -401,29 +461,60 @@ class Css_Tc_Admin {
 	 * @return string
 	 */
 	public static function settings_url( $tab = '' ) {
-		$url = Css_Tc_Plugin::aio_is_active()
-			? admin_url( 'admin.php?page=css-tc-addon' )
-			: admin_url( 'options-general.php?page=css-tc-addon' );
+		$url = admin_url( 'admin.php?page=css-tc-addon' );
 		return '' !== $tab ? $url . '&tab=' . rawurlencode( $tab ) : $url;
 	}
 
 	/**
-	 * One clear menu under the time clock:
-	 * Timecards, Reports, Who's working, Corrections, Employees & PINs,
-	 * Locations & departments, Settings, and (administrators) the base
-	 * AIO settings last. AIO's Employees and Shifts pages, and its
-	 * Departments page while USOTC departments are on, leave the menu; the
-	 * pages still open from a direct link.
+	 * Visible heading for a TC-Config tab.
+	 *
+	 * @param string $tab Tab slug.
+	 * @return string
+	 */
+	public static function settings_tab_title( $tab ) {
+		$titles = array(
+			'settings'    => __( 'TC-Config', 'css-timeclock-addon' ),
+			'payday'      => __( 'Pay & Payday', 'css-timeclock-addon' ),
+			'holidays'    => __( 'Holidays', 'css-timeclock-addon' ),
+			'leave'       => __( 'PTO & sick', 'css-timeclock-addon' ),
+			'pins'        => __( 'Employee', 'css-timeclock-addon' ),
+			'import'      => __( 'Import employees', 'css-timeclock-addon' ),
+			'locations'   => __( 'Locations & departments', 'css-timeclock-addon' ),
+			'corrections' => __( 'Corrections', 'css-timeclock-addon' ),
+		);
+		return isset( $titles[ $tab ] ) ? $titles[ $tab ] : $titles['settings'];
+	}
+
+	/**
+	 * Full product name at the top of every USOTC admin screen.
+	 *
+	 * @return void
+	 */
+	public static function render_brand_banner() {
+		echo '<div class="css-tc-brand-banner">';
+		echo '<p class="css-tc-brand-banner__name">' . esc_html( Css_Tc_Branding::FULL_NAME ) . '</p>';
+		echo '</div>';
+	}
+
+	/**
+	 * One clear USOTC menu: Timecards, Reports, Who's working, Shifts,
+	 * Corrections, Time off, Employee, Locations, TC-Config.
 	 *
 	 * @return void
 	 */
 	public function organize_menu() {
 		global $submenu;
-		if ( ! Css_Tc_Plugin::aio_is_active() ) {
+		$parent = self::MENU_SLUG;
+		if ( empty( $submenu[ $parent ] ) || ! is_array( $submenu[ $parent ] ) ) {
 			return;
 		}
-		$parent = 'aio-tc-lite';
-		if ( empty( $submenu[ $parent ] ) || ! is_array( $submenu[ $parent ] ) ) {
+
+		if ( Css_Tc_Plugin::aio_is_active() ) {
+			remove_menu_page( 'aio-tc-lite' );
+		}
+
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
+			remove_menu_page( $parent );
 			return;
 		}
 
@@ -434,10 +525,6 @@ class Css_Tc_Admin {
 			}
 		}
 
-		if ( ! Css_Tc_Plugin::user_can_manage() ) {
-			remove_menu_page( $parent ); // AIO shows it to anyone with edit_posts.
-			return;
-		}
 		$cap     = Css_Tc_Plugin::admin_capability();
 		$pending = css_tc_addon()->corrections->pending_count();
 		$badge   = $pending > 0
@@ -447,11 +534,10 @@ class Css_Tc_Admin {
 			return 'admin.php?page=css-tc-addon&tab=' . $tab;
 		};
 
-		$ordered = array();
+		$ordered   = array();
 		$ordered[] = array( __( 'Timecards', 'css-timeclock-addon' ), $cap, 'css-tc-timecards', __( 'Timecards', 'css-timeclock-addon' ) );
-		$reports_slug = Css_Tc_Reports::visible_reports_slug( array_keys( $by_slug ) );
-		if ( '' !== $reports_slug && isset( $by_slug[ $reports_slug ] ) ) {
-			$item      = $by_slug[ $reports_slug ];
+		if ( isset( $by_slug[ Css_Tc_Reports::PAGE_SLUG ] ) ) {
+			$item      = $by_slug[ Css_Tc_Reports::PAGE_SLUG ];
 			$item[0]   = __( 'Reports', 'css-timeclock-addon' );
 			$item[1]   = Css_Tc_Reports::menu_capability(
 				current_user_can( Css_Tc_Plugin::MANAGE_CAP ),
@@ -459,13 +545,8 @@ class Css_Tc_Admin {
 			);
 			$ordered[] = $item;
 		}
-		if ( isset( $by_slug['aio-monitoring-sub'] ) ) {
-			$item      = $by_slug['aio-monitoring-sub'];
-			$item[0]   = __( 'Who\'s working', 'css-timeclock-addon' );
-			$item[1]   = $cap;
-			$ordered[] = $item;
-		}
-		// A plain link to the PIN time clock page (the slug is the address).
+		$ordered[] = array( __( 'Who\'s working', 'css-timeclock-addon' ), $cap, self::MONITORING_SLUG, __( 'Who\'s working', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'Shifts', 'css-timeclock-addon' ), $cap, self::SHIFTS_SLUG, __( 'Shifts', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'PIN time clock', 'css-timeclock-addon' ) . ' &#8599;', $cap, Css_Tc_Shortcodes::preferred_kiosk_url(), __( 'PIN time clock', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'Corrections', 'css-timeclock-addon' ) . $badge, $cap, $tab_url( 'corrections' ), __( 'Corrections', 'css-timeclock-addon' ) );
 		if ( css_tc_addon()->leave->any_enabled() ) {
@@ -477,26 +558,11 @@ class Css_Tc_Admin {
 		}
 		$ordered[] = array( __( 'Employee', 'css-timeclock-addon' ), $cap, $tab_url( 'pins' ), __( 'Employee', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'Locations & departments', 'css-timeclock-addon' ), $cap, $tab_url( 'locations' ), __( 'Locations & departments', 'css-timeclock-addon' ) );
+		$ordered[] = array( __( 'Holidays', 'css-timeclock-addon' ), $cap, $tab_url( 'holidays' ), __( 'Holidays', 'css-timeclock-addon' ) );
 		$ordered[] = array( __( 'TC-Config', 'css-timeclock-addon' ), $cap, 'css-tc-addon', __( 'TC-Config', 'css-timeclock-addon' ) );
-
-		$hide = array( 'aio-tc-lite', 'aio-reports-sub', Css_Tc_Reports::PAGE_SLUG, 'aio-monitoring-sub', 'css-tc-timecards', 'css-tc-addon', 'aio-employees-sub', 'aio-shifts-sub', Css_Tc_Leave_Ui::PAGE );
-		if ( css_tc_addon()->organization->enabled() ) {
-			$hide[] = 'aio-department-sub';
-		}
-		foreach ( $by_slug as $slug => $item ) {
-			if ( ! in_array( $slug, $hide, true ) ) {
-				$ordered[] = $item; // Anything else AIO adds keeps a place, above base settings.
-			}
-		}
-		if ( isset( $by_slug['aio-tc-lite'] ) && current_user_can( 'manage_options' ) ) {
-			$item      = $by_slug['aio-tc-lite'];
-			$item[0]   = __( 'Base clock settings', 'css-timeclock-addon' );
-			$ordered[] = $item;
-		}
 
 		$submenu[ $parent ] = array_values( $ordered ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 
-		// AIO's "Department" screen under Users duplicates USOTC's departments.
 		if ( css_tc_addon()->organization->enabled() ) {
 			remove_submenu_page( 'users.php', 'edit-tags.php?taxonomy=department' );
 		}
@@ -508,7 +574,7 @@ class Css_Tc_Admin {
 	 * @return void
 	 */
 	public function pin_clock_menu_target() {
-		if ( ! Css_Tc_Plugin::aio_is_active() || ! Css_Tc_Plugin::user_can_manage() ) {
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
 			return;
 		}
 		?>
@@ -538,7 +604,7 @@ class Css_Tc_Admin {
 		unset( $parent_file );
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( 'css-tc-addon' === $page && in_array( $tab, array( 'corrections', 'pins', 'import', 'locations' ), true ) && Css_Tc_Plugin::aio_is_active() ) {
+		if ( 'css-tc-addon' === $page && in_array( $tab, array( 'corrections', 'pins', 'import', 'locations', 'holidays' ), true ) ) {
 			return 'admin.php?page=css-tc-addon&tab=' . ( 'import' === $tab ? 'pins' : $tab );
 		}
 		return $submenu_file;
@@ -593,9 +659,7 @@ class Css_Tc_Admin {
 	 * @return string
 	 */
 	public static function timecards_url( $args = array() ) {
-		$base = Css_Tc_Plugin::aio_is_active()
-			? admin_url( 'admin.php?page=css-tc-timecards' )
-			: admin_url( 'options-general.php?page=css-tc-timecards' );
+		$base = admin_url( 'admin.php?page=css-tc-timecards' );
 		if ( ! empty( $args ) ) {
 			$base = add_query_arg( $args, $base );
 		}

@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once CSS_TC_ADDON_DIR . 'includes/compat-aio.php';
+require_once CSS_TC_ADDON_DIR . 'includes/class-core.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-time.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-pay-codes.php';
 require_once CSS_TC_ADDON_DIR . 'includes/class-overtime.php';
@@ -164,17 +165,18 @@ class Css_Tc_Plugin {
 		add_action( 'save_post', array( __CLASS__, 'suspend_endurance_page_cache' ), -9999, 2 );
 
 		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
+		Css_Tc_Core::register();
 		add_action( 'init', array( $this, 'register_runtime' ) );
 		Css_Tc_Branding::register();
 		add_action( 'admin_init', array( $this, 'maybe_create_times_page' ) );
+		add_action( 'admin_init', array( $this, 'redirect_legacy_settings_urls' ) );
 		add_filter( 'cron_schedules', array( __CLASS__, 'cron_schedules' ) ); // phpcs:ignore WordPress.WP.CronInterval
 		add_action( 'css_tc_refresh_dns', array( $this, 'refresh_dns' ) );
 		add_action( 'init', array( $this, 'schedule_dns_refresh' ) );
 		add_action( 'init', array( __CLASS__, 'maybe_grant_caps' ), 0 );
-		add_action( 'init', array( __CLASS__, 'maybe_grant_caps' ), 20 ); // After AIO registers its roles.
+		add_action( 'init', array( __CLASS__, 'maybe_grant_caps' ), 20 ); // After roles exist.
 		add_filter( 'user_has_cap', array( __CLASS__, 'grant_manage_cap' ), 10, 4 );
 		add_action( 'admin_init', array( $this, 'guard_admin_pages' ), 1 );
-		add_action( 'admin_notices', array( $this, 'maybe_missing_aio_notice' ) );
 		add_action( 'admin_notices', array( $this, 'maybe_refused_kiosk_notice' ) );
 		add_filter( 'plugin_action_links_' . CSS_TC_ADDON_BASENAME, array( $this, 'plugin_action_links' ) );
 	}
@@ -252,12 +254,25 @@ class Css_Tc_Plugin {
 	}
 
 	/**
-	 * True when All in One Time Clock Lite is loaded.
+	 * True when All in One Time Clock Lite is still loaded.
+	 *
+	 * Used only for upgrade coexistence: skip duplicate CPT/taxonomy
+	 * registration, keep UTC conversion of leftover AIO clock AJAX, and
+	 * hide leftover AIO admin screens. USOTC itself does not require AIO.
 	 *
 	 * @return bool
 	 */
 	public static function aio_is_active() {
 		return class_exists( 'AIO_Time_Clock_Lite_Actions' ) || class_exists( 'AIO_Time_Clock_Plugin_Lite' );
+	}
+
+	/**
+	 * Top-level USOTC admin menu slug.
+	 *
+	 * @return string
+	 */
+	public static function menu_slug() {
+		return 'css-tc-addon';
 	}
 
 	/**
@@ -281,7 +296,7 @@ class Css_Tc_Plugin {
 
 	/**
 	 * Give manager roles the USOTC capability (activation, and once after an
-	 * upgrade, or when AIO's Time Clock Admin role appears later).
+	 * upgrade, or when the Time Clock Admin role appears later).
 	 *
 	 * @param bool $force Grant even if already recorded.
 	 * @return void
@@ -411,18 +426,13 @@ class Css_Tc_Plugin {
 	/**
 	 * Capability used for USOTC admin screens.
 	 *
-	 * With AIO active this is css_tc_manage (administrators and AIO's Time
-	 * Clock Admin role). AIO itself only asks for edit_posts, which every
-	 * Contributor, Author and Editor has — too broad for payroll and PINs.
-	 * Without AIO, Settings → manage_options.
+	 * css_tc_manage is granted to administrators and the Time Clock Admin
+	 * role. Administrators also satisfy the cap through grant_manage_cap.
 	 *
 	 * @return string
 	 */
 	public static function admin_capability() {
-		if ( self::aio_is_active() ) {
-			return self::MANAGE_CAP;
-		}
-		return 'manage_options';
+		return self::MANAGE_CAP;
 	}
 
 	/**
@@ -536,26 +546,53 @@ class Css_Tc_Plugin {
 	}
 
 	/**
-	 * Time Clock admin pages (AIO's and USOTC's) are for managers only.
-	 * AIO registers them with edit_posts; turn everyone else away.
+	 * USOTC admin pages, and leftover AIO pages during upgrade, are for
+	 * managers only.
 	 *
 	 * @return void
 	 */
 	public function guard_admin_pages() {
-		if ( ! is_admin() || wp_doing_ajax() || ! self::aio_is_active() ) {
+		if ( ! is_admin() || wp_doing_ajax() ) {
 			return;
 		}
 		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( '' === $page ) {
 			return;
 		}
-		if ( 0 !== strpos( $page, 'aio-' ) && 0 !== strpos( $page, 'css-tc-' ) ) {
+		$ours = ( 0 === strpos( $page, 'css-tc-' ) ) || ( 'aio-monitoring-sub' === $page ) || ( 'aio-reports-sub' === $page );
+		$aio  = self::aio_is_active() && 0 === strpos( $page, 'aio-' );
+		if ( ! $ours && ! $aio ) {
 			return;
 		}
 		if ( self::user_can_manage() ) {
 			return;
 		}
 		wp_die( esc_html__( 'Only time clock managers can open this page.', 'css-timeclock-addon' ), '', array( 'response' => 403 ) );
+	}
+
+	/**
+	 * Old Settings URLs from the add-on era keep working.
+	 *
+	 * @return void
+	 */
+	public function redirect_legacy_settings_urls() {
+		if ( ! is_admin() || wp_doing_ajax() ) {
+			return;
+		}
+		global $pagenow;
+		if ( 'options-general.php' !== $pagenow ) {
+			return;
+		}
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( 0 !== strpos( $page, 'css-tc-' ) ) {
+			return;
+		}
+		$args = array( 'page' => $page );
+		if ( isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$args['tab'] = sanitize_key( wp_unslash( $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		}
+		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
+		exit;
 	}
 
 	public function load_textdomain() {
@@ -597,44 +634,13 @@ class Css_Tc_Plugin {
 		Css_Tc_Shortcodes::create_public_pages();
 	}
 
-	public function maybe_missing_aio_notice() {
-		if ( ! self::user_can_manage() ) {
-			return;
-		}
-		if ( self::aio_is_active() ) {
-			return;
-		}
-
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen ) {
-			return;
-		}
-
-		$relevant = in_array( $screen->id, array( 'plugins', 'dashboard' ), true )
-			|| ( isset( $screen->base ) && false !== strpos( (string) $screen->id, 'css-tc' ) )
-			|| ( isset( $screen->parent_base ) && 'aio-tc-lite' === $screen->parent_base );
-
-		if ( ! $relevant && isset( $_GET['page'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$page = sanitize_key( wp_unslash( $_GET['page'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			if ( 'css-tc-addon' !== $page ) {
-				return;
-			}
-		} elseif ( ! $relevant ) {
-			return;
-		}
-
-		echo '<div class="notice notice-warning"><p>';
-		echo esc_html__( 'USOTC is a soft add-on for USOTC Core. Install and activate USOTC Core so Real Time Monitoring, employee roles, and shift reports stay in sync. Kiosk punches still write compatible shift posts if it is missing.', 'css-timeclock-addon' );
-		echo '</p></div>';
-	}
-
 	/**
 	 * @param array<string,string> $links Plugin row links.
 	 * @return array<string,string>
 	 */
 	public function plugin_action_links( $links ) {
 		$url = Css_Tc_Admin::settings_url();
-		$links['settings'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Kiosk settings', 'css-timeclock-addon' ) . '</a>';
+		$links['settings'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'TC-Config', 'css-timeclock-addon' ) . '</a>';
 		return $links;
 	}
 
@@ -651,6 +657,7 @@ class Css_Tc_Plugin {
 			update_option( self::OPTION_KEY, wp_parse_args( $existing, self::default_settings() ), false );
 		}
 
+		Css_Tc_Core::activate();
 		Css_Tc_Shortcodes::create_public_pages();
 		css_tc_addon()->organization->seed_default_locations();
 		css_tc_addon()->corrections->maybe_upgrade_schema();

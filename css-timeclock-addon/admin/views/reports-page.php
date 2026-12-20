@@ -36,11 +36,12 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 			'location'   => $filters['org']['location'],
 			'dept'       => $filters['org']['dept'],
 		),
-		admin_url( Css_Tc_Plugin::aio_is_active() ? 'admin.php' : 'options-general.php' )
+		admin_url( 'admin.php' )
 	);
 };
 ?>
 <div class="wrap css-tc-reports">
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
 	<h1><?php echo esc_html__( 'Reports', 'css-timeclock-addon' ); ?></h1>
 
 	<h2 class="nav-tab-wrapper">
