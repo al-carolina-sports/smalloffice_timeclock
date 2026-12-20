@@ -36,11 +36,12 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 			'location'   => $filters['org']['location'],
 			'dept'       => $filters['org']['dept'],
 		),
-		admin_url( Css_Tc_Plugin::aio_is_active() ? 'admin.php' : 'options-general.php' )
+		admin_url( 'admin.php' )
 	);
 };
 ?>
 <div class="wrap css-tc-reports">
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
 	<h1><?php echo esc_html__( 'Reports', 'css-timeclock-addon' ); ?></h1>
 
 	<h2 class="nav-tab-wrapper">
@@ -139,6 +140,7 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 			);
 			?>
 		</p>
+		<p class="description"><?php echo esc_html__( 'Salaried / Exempt employees are left off this hourly summary and its totals. Their shifts stay on Timecards, and Time off is unchanged.', 'css-timeclock-addon' ); ?></p>
 
 		<?php if ( ! empty( $summary['unassigned'] ) ) : ?>
 			<div class="notice notice-warning inline"><p>
@@ -229,7 +231,7 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 		?>
 		<?php if ( ! empty( $css_tc_extra ) ) : ?>
 			<p class="description">
-				<?php echo esc_html__( 'Holiday is paid holiday hours (TC-Config → Holidays). Total is paid hours: worked plus holiday, PTO and sick. The week columns are hours worked.', 'css-timeclock-addon' ); ?>
+				<?php echo esc_html__( 'Holiday is paid holiday hours (Settings → Holidays). Total is paid hours: worked plus holiday, PTO and sick. The week columns are hours worked.', 'css-timeclock-addon' ); ?>
 				<?php if ( $css_tc_use_org ) : ?>
 					<?php echo esc_html__( 'Holiday hours are charged to each employee\'s home department and its company.', 'css-timeclock-addon' ); ?>
 				<?php endif; ?>

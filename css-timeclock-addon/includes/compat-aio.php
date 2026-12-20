@@ -1,13 +1,13 @@
 <?php
 /**
- * Compatibility fixes for All in One Time Clock Lite.
+ * Department term-count callback used by the user taxonomy.
  *
- * AIO Lite registers its "department" user taxonomy with
- * update_count_callback "aio_lite_update_department_count" but never
- * defines that function. Once any department exists, saving a user profile
- * with a department selected makes WordPress call it and the request dies
- * with a fatal error (call_user_func(): ... not found). Supply it here,
- * only if AIO has not.
+ * Older AIO Lite registered "department" with update_count_callback
+ * "aio_lite_update_department_count" but never defined that function.
+ * USOTC registers the same taxonomy and supplies the callback so saving a
+ * user profile with a department selected does not fatal. Defined only if
+ * AIO Lite has not already defined it, so both plugins can be active
+ * during upgrade.
  *
  * @package CssTimeclockAddon
  */

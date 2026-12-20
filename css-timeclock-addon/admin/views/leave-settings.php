@@ -1,6 +1,6 @@
 <?php
 /**
- * TC-Config → PTO & sick.
+ * Settings → PTO & sick.
  *
  * @package CssTimeclockAddon
  *

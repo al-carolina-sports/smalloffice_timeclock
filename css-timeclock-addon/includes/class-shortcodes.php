@@ -33,6 +33,7 @@ class Css_Tc_Shortcodes {
 		add_shortcode( 'css_tc_my_times', array( __CLASS__, 'my_times' ) );
 		add_filter( 'body_class', array( __CLASS__, 'body_class' ) );
 		add_action( 'template_redirect', array( __CLASS__, 'redirect_aio_clock_page' ) );
+		add_action( 'admin_init', array( __CLASS__, 'redirect_legacy_aio_admin' ) );
 		add_filter( 'template_include', array( __CLASS__, 'wide_template' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_wide_layout' ), 999 );
 	}
@@ -52,7 +53,7 @@ class Css_Tc_Shortcodes {
 		}
 
 		$post = get_queried_object();
-		if ( ! $post instanceof WP_Post || ! ( self::is_aio_clock_page( $post ) || self::is_name_kiosk_page( $post ) ) ) {
+		if ( ! $post instanceof WP_Post || ! ( self::is_aio_kiosk_redirect_page( $post ) || self::is_name_kiosk_page( $post ) ) ) {
 			return;
 		}
 
@@ -93,6 +94,77 @@ class Css_Tc_Shortcodes {
 			return true;
 		}
 		return has_shortcode( (string) $post->post_content, 'show_aio_time_clock_lite' );
+	}
+
+	/**
+	 * Pages that still send visitors to the PIN kiosk.
+	 *
+	 * /my-time-clock/ is the employee dashboard. If that page still has the
+	 * old AIO shortcode, it renders USOTC My Time Clock instead of the kiosk.
+	 *
+	 * @param WP_Post $post Page being viewed.
+	 * @return bool
+	 */
+	public static function is_aio_kiosk_redirect_page( $post ) {
+		if ( self::is_employee_times_page( $post ) ) {
+			return false;
+		}
+		return self::is_aio_clock_page( $post );
+	}
+
+	/**
+	 * @param WP_Post $post Page being viewed.
+	 * @return bool
+	 */
+	public static function is_employee_times_page( $post ) {
+		$settings = css_tc_addon()->get_settings();
+		if ( ! empty( $settings['employee_times_page_id'] ) && (int) $settings['employee_times_page_id'] === (int) $post->ID ) {
+			return true;
+		}
+		if ( 'my-time-clock' === $post->post_name ) {
+			return true;
+		}
+		$content = (string) $post->post_content;
+		return has_shortcode( $content, 'css_tc_my_times' ) || has_shortcode( $content, 'show_aio_employee_profile_lite' );
+	}
+
+	/**
+	 * Leftover AIO clock / profile shortcode: USOTC employee dashboard.
+	 *
+	 * @param array<string,string>|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public static function legacy_aio_clock( $atts ) {
+		return self::my_times( $atts );
+	}
+
+	/**
+	 * Old AIO admin URLs open the matching USOTC screen. There is no
+	 * leftover AIO Settings page.
+	 *
+	 * @return void
+	 */
+	public static function redirect_legacy_aio_admin() {
+		if ( ! is_admin() || wp_doing_ajax() ) {
+			return;
+		}
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$map  = array(
+			'aio-tc-lite'         => Css_Tc_Admin::settings_url(),
+			'aio-employees-sub'   => Css_Tc_Admin::settings_url( 'pins' ),
+			'aio-department-sub'  => Css_Tc_Admin::settings_url( 'locations' ),
+			'aio-shifts-sub'      => admin_url( 'admin.php?page=' . Css_Tc_Admin::SHIFTS_SLUG ),
+			'aio-reports-sub'     => Css_Tc_Reports::url(),
+			'aio-monitoring-sub'  => admin_url( 'admin.php?page=' . Css_Tc_Admin::MONITORING_SLUG ),
+		);
+		if ( ! isset( $map[ $page ] ) ) {
+			return;
+		}
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
+			wp_die( esc_html__( 'Only time clock managers can open this page.', 'css-timeclock-addon' ), '', array( 'response' => 403 ) );
+		}
+		wp_safe_redirect( $map[ $page ] );
+		exit;
 	}
 
 	/**
@@ -237,7 +309,7 @@ class Css_Tc_Shortcodes {
 			return false;
 		}
 		$content = (string) $post->post_content;
-		foreach ( array( 'css_tc_my_times', 'css_tc_pin_kiosk', 'css_tc_name_kiosk' ) as $tag ) {
+		foreach ( array( 'css_tc_my_times', 'css_tc_pin_kiosk', 'css_tc_name_kiosk', 'show_aio_time_clock_lite', 'show_aio_employee_profile_lite' ) as $tag ) {
 			if ( has_shortcode( $content, $tag ) ) {
 				return true;
 			}

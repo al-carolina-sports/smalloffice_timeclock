@@ -165,9 +165,9 @@ $css_tc_audit_value = static function ( $field, $value ) {
 					</p>
 				<?php endif; ?>
 				<?php if ( ! $leave->any_enabled() ) : ?>
-					<p class="description"><?php echo esc_html__( 'PTO and sick time are turned off. You can still set the hire date. Turn the banks on under TC-Config → PTO & sick.', 'css-timeclock-addon' ); ?></p>
+					<p class="description"><?php echo esc_html__( 'PTO and sick time are turned off. You can still set the hire date. Turn the banks on under Settings → PTO & sick.', 'css-timeclock-addon' ); ?></p>
 				<?php else : ?>
-					<p class="description"><?php echo esc_html__( 'Hours. Leave blank to use TC-Config → PTO & sick (shown in grey).', 'css-timeclock-addon' ); ?></p>
+					<p class="description"><?php echo esc_html__( 'Hours. Leave blank to use Settings → PTO & sick (shown in grey).', 'css-timeclock-addon' ); ?></p>
 				<?php endif; ?>
 			</td>
 		</tr>

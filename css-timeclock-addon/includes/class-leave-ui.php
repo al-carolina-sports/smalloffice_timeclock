@@ -1,6 +1,6 @@
 <?php
 /**
- * PTO & sick screens: TC-Config tab, manager Time off page, profile
+ * PTO & sick screens: Settings tab, manager Time off page, profile
  * section, and the employee request endpoints.
  *
  * @package CssTimeclockAddon
@@ -59,11 +59,14 @@ class Css_Tc_Leave_Ui {
 	 * @return void
 	 */
 	public function add_menu() {
-		if ( ! Css_Tc_Plugin::aio_is_active() ) {
-			add_options_page( __( 'Time off', 'css-timeclock-addon' ), __( 'Time off', 'css-timeclock-addon' ), 'manage_options', self::PAGE, array( $this, 'render_page' ) );
-			return;
-		}
-		add_submenu_page( 'aio-tc-lite', __( 'Time off', 'css-timeclock-addon' ), __( 'Time off', 'css-timeclock-addon' ), Css_Tc_Plugin::admin_capability(), self::PAGE, array( $this, 'render_page' ) );
+		add_submenu_page(
+			Css_Tc_Plugin::menu_slug(),
+			__( 'Time off', 'css-timeclock-addon' ),
+			__( 'Time off', 'css-timeclock-addon' ),
+			Css_Tc_Plugin::admin_capability(),
+			self::PAGE,
+			array( $this, 'render_page' )
+		);
 	}
 
 	/**
@@ -121,7 +124,7 @@ class Css_Tc_Leave_Ui {
 
 	/*
 	 * ------------------------------------------------------------------
-	 * TC-Config → PTO & sick
+	 * Settings → PTO & sick
 	 * ------------------------------------------------------------------
 	 */
 

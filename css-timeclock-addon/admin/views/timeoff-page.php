@@ -37,6 +37,7 @@ $css_tc_status = array(
 );
 ?>
 <div class="wrap css-tc-admin css-tc-timeoff">
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
 	<h1><?php echo esc_html__( 'Time off', 'css-timeclock-addon' ); ?></h1>
 	<?php if ( $notice ) : ?>
 		<div class="notice <?php echo $notice['error'] ? 'notice-error' : 'notice-success'; ?> is-dismissible"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
@@ -71,7 +72,7 @@ $css_tc_status = array(
 	<?php if ( ! $leave->any_enabled() ) : ?>
 		<div class="notice notice-info inline"><p>
 			<?php echo esc_html__( 'PTO and sick time are turned off.', 'css-timeclock-addon' ); ?>
-			<a href="<?php echo esc_url( Css_Tc_Admin::settings_url( 'leave' ) ); ?>"><?php echo esc_html__( 'Turn them on in TC-Config → PTO & sick.', 'css-timeclock-addon' ); ?></a>
+			<a href="<?php echo esc_url( Css_Tc_Admin::settings_url( 'leave' ) ); ?>"><?php echo esc_html__( 'Turn them on in Settings → PTO & sick.', 'css-timeclock-addon' ); ?></a>
 		</p></div>
 	<?php else : ?>
 		<p class="css-tc-lead">

@@ -92,6 +92,7 @@ delete_metadata( 'user', 0, 'css_tc_refused_dismissed', '', true );
 // Hire dates and introductory periods.
 delete_metadata( 'user', 0, 'css_tc_hire_date', '', true );
 delete_metadata( 'user', 0, 'css_tc_board_hidden', '', true );
+delete_metadata( 'user', 0, 'css_tc_salaried', '', true );
 delete_metadata( 'user', 0, 'css_tc_intro_days', '', true );
 delete_metadata( 'user', 0, 'css_tc_holiday_ineligible', '', true );
 
@@ -120,6 +121,7 @@ $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LI
 $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( '_transient_timeout_css_tc_day_save_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 delete_transient( 'css_tc_my_times_page_id' );
 delete_option( 'css_tc_payday_history' );
+delete_option( 'css_tc_imported_aio_company' );
 
 // Employment status.
 foreach ( array( 'css_tc_status', 'css_tc_leave_from', 'css_tc_leave_to', 'css_tc_last_day', 'css_tc_status_log' ) as $css_tc_meta_key ) {

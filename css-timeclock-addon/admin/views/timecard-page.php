@@ -24,9 +24,9 @@ $form_error = isset( $form_error ) ? (string) $form_error : '';
 $edit_day   = isset( $edit_day ) ? (string) $edit_day : '';
 ?>
 <div class="wrap css-tc-timecards-admin">
-	<h1 class="screen-reader-text"><?php echo esc_html__( 'Timecards', 'css-timeclock-addon' ); ?></h1>
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
+	<h1><?php echo esc_html__( 'Timecards', 'css-timeclock-addon' ); ?></h1>
 	<?php if ( ! $sheet ) : ?>
-		<h1><?php echo esc_html__( 'Timecards', 'css-timeclock-addon' ); ?></h1>
 		<p><?php echo esc_html__( 'No time-clock employees yet. Create users with an Employee, Manager, Volunteer, or Contractor role.', 'css-timeclock-addon' ); ?></p>
 	<?php else : ?>
 		<?php include CSS_TC_ADDON_DIR . 'public/views/timecard-sheet.php'; ?>

@@ -40,6 +40,30 @@ class Css_Tc_Punches {
 	public function register_hooks() {
 		add_filter( 'add_post_metadata', array( $this, 'normalize_aio_clock_meta' ), 10, 5 );
 		add_filter( 'update_post_metadata', array( $this, 'normalize_aio_clock_meta' ), 10, 5 );
+		// Logged-in AIO clock (and any leftover /my-time-clock/ clock widget).
+		add_action( 'wp_ajax_aio_time_clock_lite_js', array( $this, 'block_salaried_aio_clock' ), 1 );
+	}
+
+	/**
+	 * Stop a salaried / exempt employee from clocking in on AIO's logged-in
+	 * clock. Clock-out of an open shift is left to AIO so leftover hours close.
+	 *
+	 * @return void
+	 */
+	public function block_salaried_aio_clock() {
+		if ( ! $this->request_is_aio_clock_punch() ) {
+			return;
+		}
+		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+		if ( $user_id < 1 || ! css_tc_addon()->employees->is_salaried( $user_id ) ) {
+			return;
+		}
+		$clock = isset( $_POST['clock_action'] ) ? sanitize_key( wp_unslash( $_POST['clock_action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		$open  = $this->open_shift_for( $user_id );
+		if ( ! Css_Tc_Employees::salaried_blocks_punch( true, $clock, ! empty( $open['is_clocked_in'] ) ) ) {
+			return;
+		}
+		wp_send_json_error( array( 'message' => Css_Tc_Employees::salaried_clock_message() ), 403 );
 	}
 
 	/**
@@ -165,6 +189,9 @@ class Css_Tc_Punches {
 	 */
 	public function clock_in( $user_id, $source = 'pin_kiosk', $department_id = 0 ) {
 		$user_id = (int) $user_id;
+		if ( css_tc_addon()->employees->is_salaried( $user_id ) ) {
+			return new WP_Error( 'css_tc_salaried', Css_Tc_Employees::salaried_clock_message() );
+		}
 		if ( ! $this->lock( $user_id ) ) {
 			return new WP_Error( 'css_tc_busy', __( 'Another punch for you is being saved. Try again in a moment.', 'css-timeclock-addon' ) );
 		}
@@ -190,6 +217,9 @@ class Css_Tc_Punches {
 	 */
 	public function switch_to( $user_id, $source, $department_id ) {
 		$user_id = (int) $user_id;
+		if ( css_tc_addon()->employees->is_salaried( $user_id ) ) {
+			return new WP_Error( 'css_tc_salaried', Css_Tc_Employees::salaried_clock_message() );
+		}
 		if ( ! $this->lock( $user_id ) ) {
 			return new WP_Error( 'css_tc_busy', __( 'Another punch for you is being saved. Try again in a moment.', 'css-timeclock-addon' ) );
 		}

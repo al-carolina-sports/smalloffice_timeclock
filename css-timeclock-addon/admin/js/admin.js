@@ -320,6 +320,35 @@
     });
   }
 
+  function bindSalariedExempt() {
+    document.querySelectorAll(".css-tc-salaried-exempt").forEach(function (box) {
+      box.addEventListener("change", function () {
+        var row = box.closest(".css-tc-pin-row");
+        var msg = row ? row.querySelector(".css-tc-salaried-msg") : null;
+        post("css_tc_save_salaried", {
+          user_id: box.getAttribute("data-user-id"),
+          salaried: box.checked ? "1" : "0",
+        })
+          .then(function (result) {
+            if (msg) {
+              msg.hidden = false;
+              msg.textContent = result.message || "";
+              msg.classList.remove("is-error");
+            }
+          })
+          .catch(function (err) {
+            box.checked = !box.checked;
+            if (msg) {
+              msg.hidden = false;
+              msg.textContent = err.message;
+              msg.classList.add("is-error");
+            }
+            notice(err.message, true);
+          });
+      });
+    });
+  }
+
   function bindHolidayEligibility() {
     document.querySelectorAll(".css-tc-holiday-eligible").forEach(function (box) {
       box.addEventListener("change", function () {
@@ -393,6 +422,7 @@
     bindReveal();
     bindBoardVisibility();
     bindHolidayEligibility();
+    bindSalariedExempt();
     bindCorrections();
   });
 })();

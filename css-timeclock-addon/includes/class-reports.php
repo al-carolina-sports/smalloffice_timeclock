@@ -42,14 +42,16 @@ class Css_Tc_Reports {
 	/**
 	 * Parent slug a Time Clock Admin can open.
 	 *
-	 * AIO's top-level menu is aio-tc-lite (edit_posts). Settings
-	 * (options-general.php) requires manage_options, which that role does not have.
+	 * USOTC's top-level menu uses css_tc_manage, which Time Clock Admin has.
+	 * Settings (options-general.php) requires manage_options, which that role
+	 * does not have.
 	 *
-	 * @param bool $aio_active AIO is loaded.
+	 * @param bool $aio_active Unused. Kept so older checks can still call this.
 	 * @return string
 	 */
-	public static function menu_parent( $aio_active ) {
-		return $aio_active ? 'aio-tc-lite' : 'options-general.php';
+	public static function menu_parent( $aio_active = false ) {
+		unset( $aio_active );
+		return Css_Tc_Plugin::menu_slug();
 	}
 
 	/**
@@ -84,6 +86,10 @@ class Css_Tc_Reports {
 		$types = array( 'admin', 'toplevel', 'settings' );
 		if ( 'aio-tc-lite' === $parent ) {
 			$types[] = 'time-clock-lite';
+		}
+		if ( 'css-tc-addon' === $parent ) {
+			$types[] = 'toplevel';
+			$types[] = 'css-tc-addon';
 		}
 		if ( '' !== (string) $parent_hook ) {
 			$types[] = (string) $parent_hook;
@@ -132,33 +138,15 @@ class Css_Tc_Reports {
 	 * @return void
 	 */
 	public function add_menu() {
-		$aio = Css_Tc_Plugin::aio_is_active();
-		if ( $aio ) {
+		if ( Css_Tc_Plugin::aio_is_active() ) {
 			$this->adopt_aio_reports_screen();
 		}
-		$can_cap  = current_user_can( Css_Tc_Plugin::MANAGE_CAP );
-		$can_opts = current_user_can( 'manage_options' );
-		if ( ! self::user_may_view( $can_cap, $can_opts ) ) {
+		if ( ! Css_Tc_Plugin::user_can_manage() ) {
 			return;
 		}
 
-		$parent = self::menu_parent( $aio );
-		$cap    = self::menu_capability( $can_cap, $can_opts );
-		// No AIO menu, and this user cannot open Settings. Give them a
-		// top-level page whose capability is css_tc_manage.
-		if ( ! $aio && ! $can_opts ) {
-			add_menu_page(
-				__( 'Reports', 'css-timeclock-addon' ),
-				__( 'Reports', 'css-timeclock-addon' ),
-				$cap,
-				self::PAGE_SLUG,
-				array( $this, 'render' ),
-				'dashicons-media-spreadsheet',
-				58
-			);
-			$this->bind_screen_hooks( self::PAGE_SLUG );
-			return;
-		}
+		$parent = self::menu_parent();
+		$cap    = Css_Tc_Plugin::admin_capability();
 
 		add_submenu_page(
 			$parent,
@@ -169,6 +157,16 @@ class Css_Tc_Reports {
 			array( $this, 'render' )
 		);
 		$this->bind_screen_hooks( $parent );
+
+		// Older Reports links used AIO's slug.
+		add_submenu_page(
+			$parent,
+			__( 'Reports', 'css-timeclock-addon' ),
+			__( 'Reports', 'css-timeclock-addon' ),
+			$cap,
+			self::AIO_SLUG,
+			array( $this, 'render' )
+		);
 	}
 
 	/**
@@ -315,6 +313,11 @@ class Css_Tc_Reports {
 		$by_dept = array();
 
 		foreach ( $this->employees( $use_org ? '' : $department ) as $user ) {
+			// Salaried / exempt staff stay on individual timecards and Time off,
+			// but they are left out of hourly pay-period totals and CSVs.
+			if ( ! Css_Tc_Employees::include_in_hourly_totals( css_tc_addon()->employees->is_salaried( (int) $user->ID ) ) ) {
+				continue;
+			}
 			$sheet = css_tc_addon()->timecard->build( (int) $user->ID, $period );
 			$day_notes_text = Css_Tc_Day_Notes::format_period_notes(
 				css_tc_addon()->day_notes->for_user( (int) $user->ID ),
@@ -801,9 +804,7 @@ class Css_Tc_Reports {
 	 * @return string
 	 */
 	public static function url( $args = array() ) {
-		$base = Css_Tc_Plugin::aio_is_active()
-			? admin_url( 'admin.php?page=' . self::PAGE_SLUG )
-			: admin_url( 'options-general.php?page=' . self::PAGE_SLUG );
+		$base = admin_url( 'admin.php?page=' . self::PAGE_SLUG );
 		return empty( $args ) ? $base : add_query_arg( $args, $base );
 	}
 

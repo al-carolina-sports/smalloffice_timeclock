@@ -1,6 +1,6 @@
 <?php
 /**
- * TC-Config → Pay & Payday.
+ * Settings → Pay & Payday.
  *
  * Markers stay off until this form is saved. Bands that follow the timecard
  * pay period use the same Monday bounds as hours. Saving does not change hours.
@@ -42,7 +42,7 @@ $css_tc_pay_length = Css_Tc_Payday::length_blurb( $css_tc_pay_cfg, $css_tc_pay_t
 		<div class="notice notice-info inline"><p><?php echo esc_html__( 'Paydays stay off until you save. Calendars show no bands, and the dashboard does not list a payday, until this form is saved.', 'css-timeclock-addon' ); ?></p></div>
 	<?php endif; ?>
 	<p class="description">
-		<?php echo esc_html__( 'Colored bands use the timecard pay period: Monday through Sunday, weekly or biweekly, from the anchor on TC-Config. Payday is the first Friday after that period ends, which is 5 days after a Sunday end. Saving here does not change hours, overtime, or PTO.', 'css-timeclock-addon' ); ?>
+		<?php echo esc_html__( 'Colored bands use the timecard pay period: Monday through Sunday, weekly or biweekly, from the anchor on Settings. Payday is the first Friday after that period ends, which is 5 days after a Sunday end. Saving here does not change hours, overtime, or PTO.', 'css-timeclock-addon' ); ?>
 	</p>
 	<p class="description">
 		<?php

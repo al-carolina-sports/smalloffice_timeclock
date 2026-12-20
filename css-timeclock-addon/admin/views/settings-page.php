@@ -19,14 +19,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <div class="wrap css-tc-admin">
-	<h1><?php echo esc_html( Css_Tc_Branding::FULL_NAME ); ?></h1>
+	<?php Css_Tc_Admin::render_brand_banner(); ?>
+	<h1><?php echo esc_html( Css_Tc_Admin::settings_tab_title( $tab ) ); ?></h1>
 	<p class="css-tc-lead">
 		<?php echo esc_html__( 'Shared tablet kiosks. Employees clock in and out with a PIN — no WordPress login on the tablet.', 'css-timeclock-addon' ); ?>
 	</p>
 
 	<nav class="nav-tab-wrapper">
 		<a href="<?php echo esc_url( $base_url . '&tab=settings' ); ?>" class="nav-tab <?php echo 'settings' === $tab ? 'nav-tab-active' : ''; ?>">
-			<?php echo esc_html__( 'TC-Config', 'css-timeclock-addon' ); ?>
+			<?php echo esc_html__( 'Settings', 'css-timeclock-addon' ); ?>
 		</a>
 		<a href="<?php echo esc_url( $base_url . '&tab=payday' ); ?>" class="nav-tab <?php echo 'payday' === $tab ? 'nav-tab-active' : ''; ?>">
 			<?php echo esc_html__( 'Pay & Payday', 'css-timeclock-addon' ); ?>
@@ -506,9 +507,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</form>
 
 		<div class="css-tc-help">
-			<h2><?php echo esc_html__( 'How punches reach AIO Lite', 'css-timeclock-addon' ); ?></h2>
+			<h2><?php echo esc_html__( 'How punches are stored', 'css-timeclock-addon' ); ?></h2>
 			<p>
-				<?php echo esc_html__( 'AIO Lite’s clock AJAX only runs for a logged-in WordPress user. This add-on does not edit AIO files. After a valid PIN it creates or closes the same shift custom posts AIO uses (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. If someone still uses AIO’s clock button, that save is rewritten to UTC. The /time-clock/ page redirects to an USOTC kiosk. USOTC → Real Time Monitoring lists fresh open shifts as working and older open shifts as missed clock-outs, in the site timezone.', 'css-timeclock-addon' ); ?>
+				<?php echo esc_html__( 'After a valid PIN the kiosk creates or closes a shift record (post type shift, author = employee, meta employee_clock_in_time / employee_clock_out_time), stored as UTC. The /time-clock/ page redirects to the PIN kiosk. USOTC → Who\'s working lists fresh open shifts and older open shifts as missed clock-outs, in the site timezone. Company, location, and department setup lives on Locations & departments. Pay periods live on this Settings tab and Pay & Payday.', 'css-timeclock-addon' ); ?>
 			</p>
 		</div>
 	<?php elseif ( 'pins' === $tab ) : ?>
@@ -550,6 +551,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<th><?php echo esc_html__( 'Hire date', 'css-timeclock-addon' ); ?></th>
 					<th><?php echo esc_html__( 'Who\'s working now', 'css-timeclock-addon' ); ?></th>
 					<th><?php echo esc_html__( 'Paid holidays', 'css-timeclock-addon' ); ?></th>
+					<th><?php echo esc_html__( 'Salaried / Exempt', 'css-timeclock-addon' ); ?></th>
 					<th><?php echo esc_html__( 'PIN status', 'css-timeclock-addon' ); ?></th>
 					<th><?php echo esc_html__( 'PIN', 'css-timeclock-addon' ); ?></th>
 					<th><?php echo esc_html__( 'Set PIN', 'css-timeclock-addon' ); ?></th>
@@ -558,7 +560,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<tbody>
 			<?php if ( empty( $employees ) ) : ?>
 				<tr>
-					<td colspan="8">
+					<td colspan="9">
 						<?php echo esc_html__( 'No time-clock employees found. Create WordPress users with the Employee, Volunteer, Manager, or Contractor role (the roles AIO Lite uses).', 'css-timeclock-addon' ); ?>
 					</td>
 				</tr>
@@ -633,6 +635,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</label>
 							<span class="css-tc-holiday-elig-msg" role="status" aria-live="polite" hidden></span>
 						</td>
+						<td class="css-tc-salaried">
+							<?php $css_tc_salaried = css_tc_addon()->employees->is_salaried( (int) $user->ID ); ?>
+							<label>
+								<input type="checkbox" class="css-tc-salaried-exempt" data-user-id="<?php echo esc_attr( (string) (int) $user->ID ); ?>" <?php checked( $css_tc_salaried ); ?> />
+								<?php echo esc_html__( 'Salaried / Exempt (no time clock)', 'css-timeclock-addon' ); ?>
+							</label>
+							<span class="css-tc-salaried-msg" role="status" aria-live="polite" hidden></span>
+						</td>
 						<td class="css-tc-pin-status">
 							<?php if ( $has_pin ) : ?>
 								<span class="css-tc-pill css-tc-pill-set"><?php echo esc_html__( 'Set', 'css-timeclock-addon' ); ?></span>
@@ -688,8 +698,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 										</svg>
 									</button>
 								</span>
-								<button type="submit" class="button button-primary"><?php echo esc_html__( 'Save PIN', 'css-timeclock-addon' ); ?></button>
-								<button type="button" class="button css-tc-clear-pin" <?php disabled( ! $has_pin ); ?>><?php echo esc_html__( 'Clear', 'css-timeclock-addon' ); ?></button>
+								<span class="css-tc-pin-actions">
+									<button type="submit" class="button button-primary"><?php echo esc_html__( 'Save PIN', 'css-timeclock-addon' ); ?></button>
+									<button type="button" class="button css-tc-clear-pin" <?php disabled( ! $has_pin ); ?>><?php echo esc_html__( 'Clear PIN', 'css-timeclock-addon' ); ?></button>
+								</span>
 								<span class="css-tc-pin-row-msg" role="status" aria-live="polite" hidden></span>
 							</form>
 						</td>

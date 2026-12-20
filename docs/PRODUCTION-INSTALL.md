@@ -1,13 +1,12 @@
-# USOTC 1.9.1 production install
+# USOTC 2.0.0 production install
 
-Use this on a new WordPress site that has no employees yet. Upload the plugin zip and activate it. Do not run SQL, and do not edit USOTC Core (All in One Time Clock Lite) files.
+Use this on a new WordPress site that has no employees yet. Upload the plugin zip and activate it. Do not run SQL.
 
 ## 1. Site
 
 1. Install WordPress on PHP 8.2 or 8.3.
 2. Set **Settings → General → Timezone** to `America/New_York` before the first punch. Stored punches are UTC instants and display in the site timezone.
-3. Install and activate **All in One Time Clock Lite**. After USOTC is active it is labeled **USOTC Core**.
-4. Upload `dist/css-timeclock-addon.zip` under **Plugins → Add New → Upload Plugin** and activate **Ultimate Small Office Timeclock**.
+3. Upload `dist/css-timeclock-addon.zip` under **Plugins → Add New → Upload Plugin** and activate **Ultimate Small Office Time Clock**.
 
 ## 2. What activation creates
 
@@ -47,9 +46,9 @@ An older install that already has settings keeps those settings. Missing keys (h
 
 Activation does not create users.
 
-1. Keep one WordPress administrator. Administrators can manage the time clock. USOTC Core’s Time Clock Admin role can too, after that role exists.
+1. Keep one WordPress administrator. Administrators can manage the time clock. The Time Clock Admin role can too.
 2. Create each employee as a WordPress user with an Employee, Volunteer, Manager, or Contractor role.
-3. Set a PIN for each employee under **USOTC → Employees & PINs**. Hire date and employment status are optional; missing status means Active.
+3. Set a PIN for each employee under **USOTC → Employee**. Hire date and employment status are optional; missing status means Active.
 4. Optional, when the office is ready: turn on “Ask which department at clock-in”, assign departments, turn on overtime, holidays, or PTO. A 1-week overtime window cannot be set above 168 hours.
 
 ## 4. Check before the first punch
@@ -57,4 +56,12 @@ Activation does not create users.
 - `/time-clock/` opens the PIN kiosk.
 - `/my-time-clock/` asks a signed-out visitor to log in.
 - Locations lists Raleigh, Rocky Mount, and Wilson.
-- TC-Config shows the IP allowlist, overtime, holidays, and PTO unchecked.
+- Settings shows the IP allowlist, overtime, holidays, and PTO unchecked.
+- The USOTC menu has no AIO Settings or Base clock settings item.
+
+## 5. Upgrade from 1.12.6 with AIO Lite still installed
+
+1. Upload and activate USOTC 2.0.0 over the existing `css-timeclock-addon` folder.
+2. Confirm employees, PINs, shifts, timecards, PTO, and holidays still appear.
+3. Deactivate and remove All in One Time Clock Lite.
+4. Confirm `/my-time-clock/` and any leftover `[show_aio_time_clock_lite]` page still render instead of showing raw shortcode text.
