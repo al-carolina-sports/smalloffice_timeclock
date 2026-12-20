@@ -41,6 +41,19 @@
 	align-items: center;
 }
 
+.css-tc-admin .css-tc-pin-actions {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 8px;
+	white-space: nowrap;
+}
+
+.css-tc-admin .css-tc-pin-actions .button {
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+
 .css-tc-admin .css-tc-clear-pin {
 	white-space: nowrap;
 }
@@ -273,6 +286,11 @@
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: center;
+	}
+
+	.css-tc-admin .css-tc-pin-actions {
+		flex-wrap: nowrap;
+		white-space: nowrap;
 	}
 
 	.css-tc-admin .css-tc-pin-field,

@@ -697,8 +697,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 										</svg>
 									</button>
 								</span>
-								<button type="button" class="button css-tc-clear-pin" <?php disabled( ! $has_pin ); ?>><?php echo esc_html__( 'Clear PIN', 'css-timeclock-addon' ); ?></button>
-								<button type="submit" class="button button-primary"><?php echo esc_html__( 'Save PIN', 'css-timeclock-addon' ); ?></button>
+								<span class="css-tc-pin-actions">
+									<button type="submit" class="button button-primary"><?php echo esc_html__( 'Save PIN', 'css-timeclock-addon' ); ?></button>
+									<button type="button" class="button css-tc-clear-pin" <?php disabled( ! $has_pin ); ?>><?php echo esc_html__( 'Clear PIN', 'css-timeclock-addon' ); ?></button>
+								</span>
 								<span class="css-tc-pin-row-msg" role="status" aria-live="polite" hidden></span>
 							</form>
 						</td>

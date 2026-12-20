@@ -148,10 +148,13 @@ $pin_form = '';
 if ( preg_match( '/<form class="css-tc-pin-form".*?<\/form>/s', $settings, $m ) ) {
 	$pin_form = $m[0];
 }
-$clear_at = strpos( $pin_form, 'css-tc-clear-pin' );
-$save_at  = strpos( $pin_form, 'Save PIN' );
-$input_at = strpos( $pin_form, 'css-tc-pin-input' );
-css_tc_check( false !== $input_at && false !== $clear_at && false !== $save_at && $input_at < $clear_at && $clear_at < $save_at, 'Clear PIN sits immediately after the PIN field and before Save PIN' );
+$clear_at   = strpos( $pin_form, 'css-tc-clear-pin' );
+$save_at    = strpos( $pin_form, 'Save PIN' );
+$input_at   = strpos( $pin_form, 'css-tc-pin-input' );
+$actions_at = strpos( $pin_form, 'css-tc-pin-actions' );
+css_tc_check( false !== $input_at && false !== $actions_at && false !== $save_at && false !== $clear_at && $input_at < $actions_at && $actions_at < $save_at && $save_at < $clear_at, 'Save PIN and Clear PIN sit together after the PIN field' );
+$admin_css = file_get_contents( $root . '/admin/css/admin.css' );
+css_tc_check( false !== strpos( $admin_css, '.css-tc-pin-actions' ) && false !== strpos( $admin_css, 'flex-wrap: nowrap' ), 'Save PIN and Clear PIN stay on one line' );
 
 if ( $failed ) {
 	echo "{$failed} failed\n";
