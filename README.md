@@ -4,11 +4,16 @@ Private WordPress timeclock work for Carolina Sports and Spine / BioFunctional /
 
 ## Layout
 
-- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who's-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.12.4, the code running on live carolinasportsandspine.com (office-IP gate on since 9:56 PM ET, Dec 14, 2026).
+- `css-timeclock-addon/` — WordPress plugin (PIN + name-list kiosks, public who's-working board, employee timecards, supervisor-approved corrections on AIO Time Clock Lite). Version 1.12.6 in this branch. Live carolinasportsandspine.com is still 1.12.4 (office-IP gate on since 9:56 PM ET, Dec 14, 2026).
 - `mu-plugins/` — must-use plugins running on live (time clock no-cache/noindex headers, old kiosk URL redirect).
 - `docs/CSS-Timeclock-Whitepaper.md` — developer whitepaper
 - `docs/PRODUCTION-INSTALL.md` — install on a new empty site
-- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.12.4). Rebuild with `css-timeclock-addon/bin/make-zip.sh`.
+- `dist/css-timeclock-addon.zip` — WP Engine upload zip (1.12.6). Rebuild with `css-timeclock-addon/bin/make-zip.sh`.
+
+## 1.12.6 changes (not yet on live)
+
+- Per-employee **Salaried / Exempt (no time clock)** on USOTC → Employee and the user profile. Independent of Eligible for paid holidays. Blocks clock-in, hides the person from the kiosk name list and Who's working now (unless an open shift still needs closing), and leaves them out of hourly pay-period totals. Time off stays on. Admin access is unchanged.
+- Employee Set PIN row: **Clear PIN** sits next to the PIN field, before Save PIN.
 
 ## 1.12.4 changes (live since 9:56 PM ET, Dec 14, 2026)
 

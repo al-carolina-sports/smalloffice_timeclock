@@ -139,6 +139,7 @@ $css_tc_tab_url = static function ( $report ) use ( $filters, $page_slug ) {
 			);
 			?>
 		</p>
+		<p class="description"><?php echo esc_html__( 'Salaried / Exempt employees are left off this hourly summary and its totals. Their shifts stay on Timecards, and Time off is unchanged.', 'css-timeclock-addon' ); ?></p>
 
 		<?php if ( ! empty( $summary['unassigned'] ) ) : ?>
 			<div class="notice notice-warning inline"><p>

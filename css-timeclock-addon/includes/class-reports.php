@@ -315,6 +315,11 @@ class Css_Tc_Reports {
 		$by_dept = array();
 
 		foreach ( $this->employees( $use_org ? '' : $department ) as $user ) {
+			// Salaried / exempt staff stay on individual timecards and Time off,
+			// but they are left out of hourly pay-period totals and CSVs.
+			if ( ! Css_Tc_Employees::include_in_hourly_totals( css_tc_addon()->employees->is_salaried( (int) $user->ID ) ) ) {
+				continue;
+			}
 			$sheet = css_tc_addon()->timecard->build( (int) $user->ID, $period );
 			$day_notes_text = Css_Tc_Day_Notes::format_period_notes(
 				css_tc_addon()->day_notes->for_user( (int) $user->ID ),

@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Css_Tc_Employees {
 
 	const META_BOARD_HIDDEN = 'css_tc_board_hidden';
+	const META_SALARIED     = 'css_tc_salaried';
 
 	/**
 	 * Roles AIO Lite uses for employees (including aliases).
@@ -220,6 +221,73 @@ class Css_Tc_Employees {
 	}
 
 	/**
+	 * Whether this employee is Salaried / Exempt (no time clock).
+	 * Missing meta means hourly (default OFF).
+	 *
+	 * @param int $user_id Employee user ID.
+	 * @return bool
+	 */
+	public function is_salaried( $user_id ) {
+		return '1' === (string) get_user_meta( (int) $user_id, self::META_SALARIED, true );
+	}
+
+	/**
+	 * Mark an employee Salaried / Exempt, or restore hourly clock use.
+	 * Holiday eligibility is a separate meta key and is not changed here.
+	 *
+	 * @param int  $user_id  Employee user ID.
+	 * @param bool $salaried True to treat as salaried / exempt.
+	 * @return void
+	 */
+	public function set_salaried( $user_id, $salaried ) {
+		$user_id = (int) $user_id;
+		if ( $salaried ) {
+			update_user_meta( $user_id, self::META_SALARIED, '1' );
+		} else {
+			delete_user_meta( $user_id, self::META_SALARIED );
+		}
+	}
+
+	/**
+	 * Message shown when a salaried / exempt employee tries to clock in.
+	 *
+	 * @return string
+	 */
+	public static function salaried_clock_message() {
+		return __( 'This employee is Salaried / Exempt and does not use the time clock. Please see your manager.', 'css-timeclock-addon' );
+	}
+
+	/**
+	 * Salaried / exempt staff cannot clock in or switch. Clock-out of an
+	 * already open shift is allowed so leftover hours can be closed.
+	 *
+	 * @param bool   $is_salaried   Employee is salaried / exempt.
+	 * @param string $clock_action  clock_in|clock_out|switch, or '' for PIN resolve.
+	 * @param bool   $is_clocked_in Open shift that is not a missed clock-out.
+	 * @return bool True when the punch (or PIN resolve) must be refused.
+	 */
+	public static function salaried_blocks_punch( $is_salaried, $clock_action, $is_clocked_in ) {
+		if ( ! $is_salaried ) {
+			return false;
+		}
+		$clock_action = (string) $clock_action;
+		if ( $is_clocked_in && ( '' === $clock_action || 'clock_out' === $clock_action ) ) {
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Hourly payroll totals omit salaried / exempt employees.
+	 *
+	 * @param bool $is_salaried Employee is salaried / exempt.
+	 * @return bool
+	 */
+	public static function include_in_hourly_totals( $is_salaried ) {
+		return ! $is_salaried;
+	}
+
+	/**
 	 * Employees shown on the public kiosk status board.
 	 *
 	 * Same kiosk roles as the name list; PIN is not required so anyone AIO
@@ -228,8 +296,9 @@ class Css_Tc_Employees {
 	 * @return array<int,array<string,mixed>>
 	 */
 	public function list_for_board() {
-		// People on leave or inactive are left off. Anyone still clocked in is
-		// added back by the board itself so an open shift is never hidden.
+		// People on leave, inactive, or salaried / exempt are left off. Anyone
+		// still clocked in is added back by the board itself so an open shift
+		// is never hidden.
 		return array_values(
 			array_filter(
 				$this->list_for_kiosk( false ),
@@ -251,6 +320,9 @@ class Css_Tc_Employees {
 		$result = array();
 
 		foreach ( $users as $user ) {
+			if ( $this->is_salaried( (int) $user->ID ) ) {
+				continue;
+			}
 			$has_pin = Css_Tc_Pins::user_has_pin( (int) $user->ID );
 			if ( $require_pin && ! $has_pin ) {
 				continue;

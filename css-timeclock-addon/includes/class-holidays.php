@@ -128,6 +128,7 @@ class Css_Tc_Holidays {
 		$intro         = $this->intro_days( (int) $user->ID );
 		$from          = $this->eligible_from( (int) $user->ID );
 		$ineligible    = $this->is_ineligible( (int) $user->ID );
+		$salaried      = css_tc_addon()->employees->is_salaried( (int) $user->ID );
 		$holidays      = $this->enabled();
 		$hire_readonly = (int) $user->ID === (int) get_current_user_id() || ! Css_Tc_Leave_Ui::actor_may_edit( (int) $user->ID );
 		include CSS_TC_ADDON_DIR . 'admin/views/profile-employment.php';
@@ -262,6 +263,7 @@ class Css_Tc_Holidays {
 			delete_user_meta( $user_id, self::META_INTRO_DAYS );
 		}
 		$this->set_ineligible( $user_id, empty( $_POST['css_tc_holiday_eligible'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+		css_tc_addon()->employees->set_salaried( $user_id, ! empty( $_POST['css_tc_salaried'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 	}
 
 	/**
